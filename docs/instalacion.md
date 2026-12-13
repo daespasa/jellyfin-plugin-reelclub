@@ -27,6 +27,14 @@ Usa Jellyfin 12.4 con el cliente web clásico. Haz copia de la configuración y 
 
 En instalaciones sin Docker, inserta la misma etiqueta antes de `</body>` en el archivo servido por Jellyfin Web. Después de cada actualización del cliente, parte del archivo original de la versión nueva, sin el montaje anterior.
 
+## Valoraciones en la cabecera · versión preliminar 2
+
+Descarga el ZIP de la [versión preliminar 2](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/tag/v0.2.0-preview.2) y verifica su suma SHA-256 con el archivo `SHA256SUMS`. El catálogo estable sigue en 0.1. Si ya tienes la primera versión preliminar, detén Jellyfin, guarda una copia de la DLL fuera de la carpeta de plugins y sustitúyela por la del nuevo ZIP. Ambas versiones preliminares muestran `0.2.0.0`. Reinicia Jellyfin y recarga el cliente web.
+
+Pulsa la estrella **Valoraciones** junto a la lupa de la cabecera. Para volver a la pantalla anterior, cierra el panel con la cruz o pulsa Escape. **Todas** muestra las últimas notas y reseñas del servidor y **Las mías** filtra las tuyas. Pulsa una carátula o un título para abrir la ficha y puntuar. Las reseñas con spoilers se mantienen ocultas hasta que pulses **Mostrar spoiler**.
+
+La sección solo solicita datos al abrirse. Carga doce valoraciones por página y comprueba que tanto el autor como el lector tengan acceso a la película. Usa **Ver más** para continuar.
+
 ## Privacidad y retirada
 
 Las notas se comparten dentro del servidor. El enlace de perfil es público y no acredita la titularidad. Para desvincularlo, borra el nombre y pulsa **Guardar perfil**. Para retirar una reseña, pulsa **Eliminar** en su ficha.
