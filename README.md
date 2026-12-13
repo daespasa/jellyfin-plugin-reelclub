@@ -6,9 +6,9 @@
 
 ![ReelClub showing two ratings, a profile link and a collapsed spoiler](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/download/v0.1.0/panel-1440.png)
 
-## Home activity (development build)
+## Ratings in the header (development build)
 
-Open **Valoraciones** on Home to browse recent ratings. Choose **Todas** for the shared feed or **Las mías** for your own entries. Select a poster or title to open its movie. The server checks library access for both the reviewer and the reader before including a rating. The feed loads twelve entries on demand and uses Jellyfin's own poster images.
+Select the star next to Search in the Jellyfin Web header to browse recent ratings. Choose **Todas** for the shared feed or **Las mías** for your own entries. Select a poster or title to open its movie. The server checks library access for both the reviewer and the reader before including a rating. The feed loads twelve entries on demand and uses Jellyfin's own poster images.
 
 ## Letterboxd preview
 

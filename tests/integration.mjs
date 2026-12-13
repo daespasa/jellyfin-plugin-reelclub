@@ -108,10 +108,21 @@ try {
     await page.locator('#txtManualPassword').fill(password);
     await page.locator('#txtManualPassword').press('Enter');
     await page.waitForURL(/#\/home/);
-    const hub = page.locator('details.activity');
-    await hub.waitFor();
+    const trigger = page.getByRole('button',{name:'Valoraciones',exact:true});
+    const hub = page.getByRole('dialog',{name:'Valoraciones'});
+    await trigger.waitFor();
+    assert.equal(await page.locator('.homeSectionsContainer .activity').count(),0);
+    for (const width of [1440,1024,360]) {
+        await page.setViewportSize({width,height:800});
+        const header = page.locator('.MuiAppBar-root:visible, .skinHeader:visible').first();
+        await header.screenshot({path:'dist/header-'+width+'.png'});
+        const star = await trigger.boundingBox();
+        const search = await page.locator('.MuiIconButton-root[href="#/search"]:visible, .headerSearchButton:visible').first().boundingBox();
+        assert.ok(star.width >= 44 && star.height >= 44 && star.x >= 0);
+        assert.ok(star.x + star.width <= search.x + 1 && search.x + search.width <= width);
+    }
     assert.equal(feedRequests,0);
-    await hub.locator(':scope > summary').focus();
+    await trigger.focus();
     await page.keyboard.press('Enter');
     await hub.getByRole('button',{name:'Ver más'}).click();
     await hub.getByRole('link',{name:/Orbit/}).waitFor();
@@ -125,9 +136,10 @@ try {
     await hub.getByRole('link',{name:/Orbit/}).waitFor();
     assert.equal(await hub.locator('article').count(),13);
     for (const fixture of fixtures) await request('ReelClub/' + fixture.Id, ada, 'DELETE');
-    await hub.locator(':scope > summary').click();
-    await hub.locator('article').first().waitFor({state:'detached'});
-    await hub.locator(':scope > summary').click();
+    await page.keyboard.press('Escape');
+    await hub.waitFor({state:'hidden'});
+    assert.ok(await trigger.evaluate(n=>n.matches(':focus')));
+    await trigger.click();
     await hub.getByText('Ada').waitFor();
     await hub.locator('img').evaluate(img=>img.decode());
     assert.equal(await hub.locator('img').count(),1);
@@ -139,6 +151,14 @@ try {
     }
     await hub.getByRole('link',{name:/Orbit/}).click();
     await page.waitForURL(/#\/details/);
+    await hub.waitFor({state:'hidden'});
+    await trigger.click();
+    await hub.waitFor();
+    await page.keyboard.press('Escape');
+    await hub.waitFor({state:'hidden'});
+    await trigger.click();
+    await hub.getByRole('button',{name:'Cerrar valoraciones'}).click();
+    await hub.waitFor({state:'hidden'});
     await page.setViewportSize({width:1280,height:800});
     console.log('PASS home filters, spoiler, movie navigation and permissions');
     const panel = page.getByRole('region',{name:'Valoraciones'});
@@ -159,7 +179,7 @@ try {
     await panel.getByRole('button',{name:'Publicar'}).click();
     await panel.getByText(/2 votos/).waitFor();
     await page.goBack();
-    await hub.locator(':scope > summary').click();
+    await trigger.click();
     await hub.getByRole('button',{name:'Las mías'}).click();
     await hub.getByText('Me quedo con el plano final.').waitFor();
     assert.equal(await hub.getByText('Ada').count(),0);
@@ -261,6 +281,24 @@ try {
     await panel.getByText(/Sé el primero/).waitFor();
     await panel.screenshot({path:'dist/empty.png'});
     console.log('PASS browser review, spoiler, persistence, three widths, download');
+
+    // Isolate the classic toolbar from Jellyfin's React navigation.
+    await page.goto('about:blank');
+    await page.setContent('<div class="skinHeader"><div class="headerRight"><button class="headerSearchButton">Search</button></div></div>');
+    await page.evaluate(() => {
+        window.ApiClient = {getCurrentUserId:()=>1, getUrl:path=>path, getJSON:async()=>({Entries:[]})};
+    });
+    await page.addScriptTag({path:'src/panel.js'});
+    await trigger.click();
+    const text = await hub.getByText(/Todavía no hay valoraciones/).boundingBox();
+    await page.mouse.move(text.x + 5, text.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(2,2,{steps:5});
+    await page.mouse.up();
+    assert.ok(await hub.isVisible());
+    await page.mouse.click(2,2);
+    await hub.waitFor({state:'hidden'});
+    console.log('PASS classic toolbar, text selection and outside dismissal');
 } finally {
     await browser.close();
 }

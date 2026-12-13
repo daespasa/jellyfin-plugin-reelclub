@@ -29,3 +29,9 @@ The development build uses **Valoraciones** in Jellyfin Web, with flat surfaces,
 `GET /ReelClub/activity` checks both viewers against the movie as described in [ADR 0001](adr/0001-local-reviews.md). It returns up to twelve entries and a continuation key for older reviews. The key sorts by UTC time with a deterministic tie-breaker, so removing an earlier rating does not skip the next one. Reopening the section refreshes the newest entries. Each request still reads the household ledger in full.
 
 Release build, whitespace and JavaScript syntax checks passed. The Jellyfin 12.4 sandbox with File Transformation exercised two accounts, thirteen movies, access revocation, deletion between pages, retry after a simulated 503, navigation back to Home and personal filtering. Chromium captured Home at 1440, 1024 and 360 pixels. Both HTTP 503 responses in the browser tests are intentional. Check the physical Android client and live Letterboxd authorization separately.
+
+## Header shortcut · 2026-12-13
+
+The star immediately before Search replaces the Home row. Jellyfin Web keeps an inactive header mounted, so the script anchors to the visible Search control in the React or classic header. A native modal dialog provides focus containment and Escape handling. Ratings are fetched only after opening the dialog.
+
+The Jellyfin 12.4 sandbox with File Transformation passed the browser flow at 360, 1024 and 1440 pixels. Touch emulation at 320, 360 and 412 pixels covered opening, outside dismissal and search. Captures are generated under `dist/header-*.png`. Check the official Android app on a physical device after deployment.

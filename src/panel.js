@@ -97,19 +97,32 @@
             .dial input::before {forced-color-adjust:none; background:Highlight}
             .dial input:checked ~ input::before,.dial.empty input::before {background:GrayText}
         }
-        .activity {background:transparent; color:#f5f5f5; max-width:none; padding:0;
-            margin:12px var(--padding-right,4vw) 16px var(--padding-left,4vw)}
-        .activity>summary {display:flex; align-items:center; gap:10px; font-size:1.35em;
-            line-height:1.25; font-weight:600; color:inherit; border-bottom:1px solid var(--edge)}
-        .activity>summary::-webkit-details-marker {display:none}
-        .activity>summary::before {content:"★"; color:var(--gold)}
-        .activity>summary span {margin-left:auto; font-size:.68em; font-weight:500; color:#d5d7da}
-        .activity>summary span::after {content:" ›"; font-size:1.3em}
-        .activity[open]>summary span::after {content:" ×"}
-        .activity>.row {margin-top:8px; gap:20px}
-        .activity button[aria-pressed] {padding:8px 0; border:0; border-bottom:3px solid transparent;
+        :host(.shortcut) {margin:0; flex:0 0 44px; align-self:center; --mint:#e7ebef}
+        button.icon {padding:0; width:44px; height:44px; display:grid; place-items:center;
+            background:transparent; color:inherit; border:0; border-radius:50%; font-size:26px; line-height:1}
+        button.icon:hover {background:#ffffff18}
+        button.icon:focus-visible {outline-offset:-3px}
+        .activity {position:fixed; inset:58px 16px auto auto; margin:0; color:#f5f5f5;
+            width:min(480px,calc(100vw - 32px)); max-width:none; padding:0 18px 16px;
+            max-height:calc(100vh - 76px); max-height:calc(100dvh - 76px); overflow:auto;
+            border:1px solid var(--edge); overscroll-behavior:contain}
+        .activity::backdrop {background:#0007}
+        .bar {position:sticky; top:0; z-index:1; background:#15171a; padding-top:6px; border-bottom:1px solid var(--edge)}
+        .bar header {margin:0; flex-wrap:nowrap}
+        .bar h2 {font-size:1.28em; letter-spacing:normal}
+        .bar .row {gap:20px}
+        .bar button[aria-pressed] {padding:8px 0; border:0; border-bottom:3px solid transparent;
             color:var(--muted); border-radius:0; background:none}
-        .activity button[aria-pressed=true] {border-color:var(--gold); color:white; font-weight:bold}
+        .bar button[aria-pressed=true] {border-color:var(--gold); color:white; font-weight:bold}
+        .feed article:first-child {border-top:0}
+        .feed a, .feed summary {scroll-margin-top:110px}
+        @media (max-width:540px) {
+            .activity {inset:54px 8px auto; width:calc(100vw - 16px); padding-inline:14px}
+        }
+        @media (max-height:420px) {
+            .activity {top:6px; max-height:calc(100dvh - 12px)}
+            .bar {position:static}
+        }
         .feed {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:0 32px}
         .feed article {position:relative; padding:16px 0 16px 106px; min-height:167px; margin:0}
         .feed a {color:white; font-size:1.15em; text-decoration:none; display:block}
@@ -130,7 +143,6 @@
         @container (max-width:340px) {
             .feed article {padding-left:80px; min-height:131px}
             .poster {width:66px; height:99px}
-            .activity>summary {font-size:1.12em}
         }
     `;
 
@@ -409,30 +421,51 @@
         }
     }
 
-    let home;
-    function mountHome(api, user) {
-        const target = user && /^#\/home(?:[?&/]|$)/.test(location.hash)
-            && document.querySelector('.homePage:not(.hide) .homeSectionsContainer');
-        if (home && home.user === user && home.target === target && home.host.isConnected) return;
-        home?.host.remove();
-        home = null;
+    let shortcut;
+    function mountHeader(api, user) {
+        // Jellyfin keeps the classic header in the DOM while the React toolbar is active.
+        const target = user && [...document.querySelectorAll(
+            '.MuiIconButton-root[href="#/search"], .skinHeader .headerRight .headerSearchButton'
+        )].find(element => element.offsetWidth);
+        if (shortcut && shortcut.user === user && shortcut.target === target && shortcut.host.isConnected) return;
+        shortcut?.host.remove();
+        shortcut = null;
         if (!target) return;
 
-        const host = node('div', '', {lang:'es'});
-        home = {host, target, user};
+        const host = node('div', '', {lang:'es', className:'shortcut'});
         const root = host.attachShadow({mode:'open'});
+        const trigger = node('button','',{type:'button',className:'icon',title:'Valoraciones'});
+        const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        icon.setAttribute('viewBox','0 0 24 24');
+        icon.setAttribute('width','24');
+        icon.setAttribute('height','24');
+        icon.setAttribute('aria-hidden','true');
+        const star = document.createElementNS(icon.namespaceURI,'path');
+        star.setAttribute('d','M12 2.5 15 9l7 .8-5.2 4.9 1.4 7L12 18l-6.2 3.7 1.4-7L2 9.8 9 9Z');
+        star.setAttribute('stroke','currentColor');
+        star.setAttribute('stroke-width','1.8');
+        star.setAttribute('stroke-linejoin','round');
+        star.setAttribute('fill','none');
+        icon.append(star);
+        trigger.append(icon);
+        trigger.setAttribute('aria-label','Valoraciones');
+        trigger.setAttribute('aria-haspopup','dialog');
+        const dialog = node('dialog','',{className:'activity'});
+        dialog.setAttribute('aria-labelledby','activity-title');
+        const bar = node('div','',{className:'bar'});
+        const heading = node('header');
+        const close = node('button','×',{type:'button',className:'icon'});
+        close.setAttribute('aria-label','Cerrar valoraciones');
+        heading.append(node('h2','Valoraciones',{id:'activity-title'}),close);
         const filters = node('div', '', {className:'row'});
         const list = node('div', '', {className:'feed'});
         const status = node('p', '', {role:'status'});
         const more = node('button','Ver más',{type:'button',hidden:true});
-        const details = fold('Valoraciones', filters, list, status, more);
-        details.className = 'activity';
-        const hint = node('span','Ver todas');
-        hint.setAttribute('aria-hidden','true');
-        details.firstChild.append(hint);
-        root.append(node('style', css), details);
-        target.prepend(host);
-
+        bar.append(heading,filters);
+        dialog.append(bar,list,status,more);
+        root.append(node('style', css),trigger,dialog);
+        target.before(host);
+        shortcut = {host,target,user,dialog};
         let mine = false;
         let version = 0;
         let before;
@@ -440,6 +473,9 @@
             const article = node('article');
             const movie = node('a','',{href:'#/details?id=' + entry.Movie + '&serverId=' +
                 encodeURIComponent(api.serverId())});
+            movie.onclick = event => {
+                if (!event.ctrlKey && !event.metaKey && !event.shiftKey) dialog.close();
+            };
             const poster = node('span','',{className:'poster'});
             poster.setAttribute('aria-hidden','true');
             if (entry.Poster) {
@@ -471,12 +507,13 @@
         async function load(reset) {
             const request = ++version;
             if (reset) {
+                dialog.scrollTop = 0;
                 list.replaceChildren();
                 before = null;
             }
             more.hidden = true;
             status.textContent = 'Cargando valoraciones…';
-            const current = () => host.isConnected && details.open && request === version &&
+            const current = () => host.isConnected && dialog.open && request === version &&
                 api.getCurrentUserId() === user;
             try {
                 const result = await api.getJSON(api.getUrl('ReelClub/activity',
@@ -507,13 +544,29 @@
             };
             filters.append(button);
         }
-        details.ontoggle = () => {
-            hint.textContent = details.open ? 'Cerrar' : 'Ver todas';
-            if (details.open) load(true);
-            else {
-                version++;
-                list.replaceChildren();
-            }
+        trigger.onclick = () => {
+            if (api.getCurrentUserId() !== user) return;
+            dialog.showModal();
+            load(true);
+        };
+        close.onclick = () => dialog.close();
+        let pressedOutside = false;
+        const outside = event => {
+            if (event.target !== dialog) return false;
+            const rect = dialog.getBoundingClientRect();
+            return event.clientX < rect.left || event.clientX > rect.right ||
+                event.clientY < rect.top || event.clientY > rect.bottom;
+        };
+        dialog.onpointerdown = event => { pressedOutside = outside(event); };
+        dialog.onclick = event => {
+            if (pressedOutside && outside(event)) dialog.close();
+            pressedOutside = false;
+        };
+        dialog.onclose = () => {
+            if (dialog.open) return;
+            version++;
+            list.replaceChildren();
+            status.textContent = '';
         };
     }
 
@@ -523,7 +576,7 @@
         const api = window.ApiClient;
         const id = location.hash.match(/^#\/details\?.*?\bid=([a-f0-9]{32})\b/i)?.[1];
         const user = api?.getCurrentUserId?.();
-        mountHome(api, user);
+        mountHeader(api, user);
         const target = document.querySelector('.itemDetailPage:not(.hide) .detailSectionContent');
         if (current && current.target === target && current.id === id && current.user === user && current.host.isConnected) return;
         current?.host.remove();
@@ -536,6 +589,9 @@
             if (host.isConnected && item.Type === 'Movie') return panel(host, api, id);
         }).catch(() => { host.textContent = 'Película no disponible.'; });
     }
-    window.addEventListener('hashchange', mount);
+    window.addEventListener('hashchange', () => {
+        shortcut?.dialog.close();
+        mount();
+    });
     setInterval(mount, 800);
 })();

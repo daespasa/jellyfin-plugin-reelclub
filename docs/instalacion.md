@@ -27,9 +27,9 @@ Usa Jellyfin 12.4 con el cliente web clásico. Haz copia de la configuración y 
 
 En instalaciones sin Docker, inserta la misma etiqueta antes de `</body>` en el archivo servido por Jellyfin Web. Después de cada actualización del cliente, parte del archivo original de la versión nueva, sin el montaje anterior.
 
-## Valoraciones en Inicio (versión de desarrollo)
+## Valoraciones en la cabecera (versión de desarrollo)
 
-Abre **Inicio → Valoraciones**. **Todas** muestra las últimas notas y reseñas del servidor y **Las mías** filtra las tuyas. Pulsa una carátula o un título para abrir la ficha y puntuar. Las reseñas con spoilers se mantienen ocultas hasta que pulses **Mostrar spoiler**.
+Pulsa la estrella **Valoraciones** junto a la lupa de la cabecera. Para volver a la pantalla anterior, cierra el panel con la cruz o pulsa Escape. **Todas** muestra las últimas notas y reseñas del servidor y **Las mías** filtra las tuyas. Pulsa una carátula o un título para abrir la ficha y puntuar. Las reseñas con spoilers se mantienen ocultas hasta que pulses **Mostrar spoiler**.
 
 La sección solo solicita datos al abrirse. Carga doce valoraciones por página y comprueba que tanto el autor como el lector tengan acceso a la película. Usa **Ver más** para continuar.
 
