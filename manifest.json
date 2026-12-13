@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "73c8a714-129c-4273-ac95-c9c29f00328e",
+    "name": "ReelClub",
+    "description": "Share movie ratings and spoiler-aware reviews. Install the Web script tag as described in the README.",
+    "overview": "Half-star film ratings, reviews and Letterboxd CSV export.",
+    "owner": "daespasa",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.1.0.0",
+        "targetAbi": "12.4.0.0",
+        "changelog": "First release for Jellyfin Web. Requires the panel.js script tag.",
+        "sourceUrl": "https://github.com/daespasa/jellyfin-plugin-reelclub/releases/download/v0.1.0/ReelClub-0.1.0.zip",
+        "checksum": "549e1011493b21ee09075902b432b9c2",
+        "timestamp": "2026-12-13T14:07:47Z"
+      }
+    ]
+  }
+]
