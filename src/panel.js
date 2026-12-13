@@ -17,12 +17,9 @@
     const css = `
         :host {display:block; margin:1.5em 0; color:#fff; text-align:left; font-size:1rem}
         * {box-sizing:border-box; min-width:0}
-        section {
-            --mint:#acffed; --gold:#ffe09a; --muted:#d0dbe7; --edge:#ffffff38;
-            --shine:inset 0 1px 1px #ffffff57, inset 0 -1px 2px #ffffff1a, 0 5px 14px #0002;
-            background:linear-gradient(128deg,#ffffff12,transparent 28%),radial-gradient(ellipse 75% 290px at 5% -5%,#178f8875,transparent),
-                radial-gradient(ellipse 60% 330px at 100% 0%,#8067e779,transparent),#10131df2;
-            border:1px solid var(--edge); box-shadow:var(--shine); border-radius:28px;
+        section,.activity {
+            --mint:#e7ebef; --gold:#ffcc59; --muted:#bfc3c8; --edge:#ffffff38;
+            background:#15171a; border-radius:12px;
             padding:clamp(14px,2vw,26px); max-width:860px; line-height:1.45; overflow-wrap:anywhere;
             container-type:inline-size
         }
@@ -32,11 +29,10 @@
         h2 {margin:0; font-size:1.65em; letter-spacing:-.05em}
         strong {color:var(--gold)}
         small {color:var(--muted); font-size:.88em}
-        .stats,.avatar,button,.dial {background:linear-gradient(158deg,#ffffff31,#ffffff09 46%,#ffffff18);
-            border:1px solid var(--edge); box-shadow:var(--shine); border-radius:99px}
-        .stats {padding:.25em .9em; gap:.55em}
+        .avatar,button {background:#232629; border:1px solid var(--edge); border-radius:8px}
+        .stats {gap:.6em}
         .stats strong {font-size:1.25em}
-        .editor {padding:16px; border-radius:20px; background:#0b0e1e66; border:1px solid var(--edge)}
+        .editor {padding:12px 0 0; border-top:1px solid var(--edge)}
         .dial {display:flex; padding:2px 4px; max-width:100%; margin:0}
         .dial input {appearance:none; width:24px; height:44px; margin:0; cursor:pointer; background:none}
         .dial input::before {content:""; display:block; width:100%; height:100%;
@@ -55,24 +51,23 @@
         .rating b span {color:var(--gold); margin-left:.55em}
         article,footer {margin-top:1em; padding-top:1em; border-top:1px solid var(--edge)}
         .avatar {display:grid; place-items:center; width:38px; height:38px; color:var(--mint); font-weight:bold}
-        article:nth-child(even) .avatar {color:#eddcff; background:#8067e738}
         article strong {margin-left:auto}
         article p {margin-left:49px}
         p {white-space:pre-wrap; margin:.45em 0}
         button,input:not([type]),textarea {font:inherit; color:inherit; padding:.55em 1em;
             min-height:44px; max-width:100%; border-color:#99a5bc}
-        textarea,input:not([type]) {background:#080b1678; border:1px solid #8794ab; border-radius:15px}
+        textarea,input:not([type]) {background:#101112; border:1px solid #8794ab; border-radius:6px}
         textarea {display:block; width:100%; margin:.85em 0; resize:vertical}
         ::placeholder {color:#bac6d8; opacity:1}
         input[type=checkbox] {appearance:none; vertical-align:middle; width:40px; flex:none; height:24px;
-            margin:0 .55em 0 0; padding:2px; border:1px solid #aeb8c9; border-radius:20px; cursor:pointer; background:#374052}
+            margin:0 .55em 0 0; padding:2px; border:1px solid #aeb8c9; border-radius:20px; cursor:pointer; background:#37393b}
         input[type=checkbox]::before {content:""; display:block; width:18px; height:18px; background:white;
-            box-shadow:0 1px 5px #0006; border-radius:50%}
+            border-radius:50%}
         input[type=checkbox]:checked {background:var(--mint)}
         input[type=checkbox]:checked::before {transform:translateX(16px); background:#142235}
         @media (prefers-reduced-motion:no-preference) {
             input[type=checkbox]::before {transition:transform .15s ease-out}
-            button {transition:box-shadow .15s}
+
         }
         @media (forced-colors:active) {
             input[type=checkbox] {appearance:auto}
@@ -83,15 +78,13 @@
         button,summary,label {cursor:pointer}
         summary {padding:.65em 0; min-height:44px; color:var(--mint)}
         footer>details>summary {color:white; font-weight:bold}
-        footer>details>summary:after {content:""; display:inline-block; width:12px; height:12px; border-radius:50%;
-            background:#71e4a4; box-shadow:-10px 0 #ff984d,10px 0 #74bfff; margin-left:20px}
         a {color:var(--mint); text-underline-offset:.2em}
-        button.primary {background:linear-gradient(155deg,#edfffb,#87e6db); border-color:white; color:#101c20; font-weight:bold}
-        button:hover {border-color:white; box-shadow:var(--shine),0 0 0 2px #ffffff38}
-        button:active {box-shadow:inset 0 2px 6px #0005}
+        button.primary {background:#f0f1f2; border-color:#f0f1f2; color:#131518; font-weight:bold}
+        button:hover {border-color:white}
+        button:active {opacity:.85}
         [role=status]:empty {display:none}
         @container (max-width:480px) {
-            .editor {padding:10px}
+            .editor {padding-top:10px}
             .dial input::before {height:min(44px,16cqw); margin:auto}
             .dial input {display:grid; align-items:center}
             .rating {justify-content:center}
@@ -104,13 +97,48 @@
             .dial input::before {forced-color-adjust:none; background:Highlight}
             .dial input:checked ~ input::before,.dial.empty input::before {background:GrayText}
         }
+        .activity {background:transparent; color:#f5f5f5; max-width:none; padding:0;
+            margin:12px var(--padding-right,4vw) 16px var(--padding-left,4vw)}
+        .activity>summary {display:flex; align-items:center; gap:10px; font-size:1.35em;
+            line-height:1.25; font-weight:600; color:inherit; border-bottom:1px solid var(--edge)}
+        .activity>summary::-webkit-details-marker {display:none}
+        .activity>summary::before {content:"★"; color:var(--gold)}
+        .activity>summary span {margin-left:auto; font-size:.68em; font-weight:500; color:#d5d7da}
+        .activity>summary span::after {content:" ›"; font-size:1.3em}
+        .activity[open]>summary span::after {content:" ×"}
+        .activity>.row {margin-top:8px; gap:20px}
+        .activity button[aria-pressed] {padding:8px 0; border:0; border-bottom:3px solid transparent;
+            color:var(--muted); border-radius:0; background:none}
+        .activity button[aria-pressed=true] {border-color:var(--gold); color:white; font-weight:bold}
+        .feed {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:0 32px}
+        .feed article {position:relative; padding:16px 0 16px 106px; min-height:167px; margin:0}
+        .feed a {color:white; font-size:1.15em; text-decoration:none; display:block}
+        .feed a:hover b {text-decoration:underline}
+        .feed small {font-weight:400; font-size:.82em}
+        .feed .row {gap:4px 10px; margin-top:5px}
+        .feed strong {margin:0}
+        .stars {display:inline-flex; gap:3px; align-items:center}
+        .stars i {display:block; position:relative; width:15px; height:15px; background:#83878b;
+            clip-path:polygon(50% 0,65% 32%,100% 37%,74% 63%,80% 100%,50% 82%,20% 100%,26% 63%,0 37%,35% 32%)}
+        .stars i.full {background:var(--gold)}
+        .stars i.half:before {content:""; position:absolute; inset:0 50% 0 0; background:var(--gold)}
+        .feed p {margin:.5em 0; max-width:64ch}
+        .poster {position:absolute; left:0; top:16px; width:90px; height:135px; background:#252729;
+            border-radius:5px; display:grid; place-items:center; overflow:hidden}
+        .poster:before {content:"▶"; color:#94989e}
+        .poster img {position:absolute; width:100%; height:100%; object-fit:cover}
+        @container (max-width:340px) {
+            .feed article {padding-left:80px; min-height:131px}
+            .poster {width:66px; height:99px}
+            .activity>summary {font-size:1.12em}
+        }
     `;
 
     async function panel(host, api, id) {
         const root = host.attachShadow({mode:'open'});
         const section = node('section');
         section.lang = 'es';
-        section.setAttribute('aria-label', 'ReelClub');
+        section.setAttribute('aria-label', 'Valoraciones');
         const status = node('p', 'Cargando valoraciones…', {role:'status'});
         const body = node('div');
         section.append(body, status);
@@ -155,7 +183,7 @@
             }
             const csv = ['tmdbID,Rating', ...rows.map(r => r.Tmdb + ',' + r.Rating)].join('\r\n');
             const href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
-            node('a', '', {href, download:'reelclub.csv'}).click();
+            node('a', '', {href, download:'valoraciones.csv'}).click();
             setTimeout(() => URL.revokeObjectURL(href), 10000);
             status.textContent = rows.length + ' películas exportadas.';
         }
@@ -275,7 +303,7 @@
                 stats.append(node('strong', '★ ' + average.toFixed(1).replace('.', ',')),
                     node('small', entries.length + (entries.length === 1 ? ' voto' : ' votos')));
             } else stats.append(node('small', 'Sé el primero en puntuar'));
-            header.append(node('h2','ReelClub'), stats);
+            header.append(node('h2','Valoraciones'), stats);
 
             const rating = node('div', '', {className:'rating'});
             const dial = node('div', '', {className:'dial', role:'radiogroup'});
@@ -381,12 +409,121 @@
         }
     }
 
+    let home;
+    function mountHome(api, user) {
+        const target = user && /^#\/home(?:[?&/]|$)/.test(location.hash)
+            && document.querySelector('.homePage:not(.hide) .homeSectionsContainer');
+        if (home && home.user === user && home.target === target && home.host.isConnected) return;
+        home?.host.remove();
+        home = null;
+        if (!target) return;
+
+        const host = node('div', '', {lang:'es'});
+        home = {host, target, user};
+        const root = host.attachShadow({mode:'open'});
+        const filters = node('div', '', {className:'row'});
+        const list = node('div', '', {className:'feed'});
+        const status = node('p', '', {role:'status'});
+        const more = node('button','Ver más',{type:'button',hidden:true});
+        const details = fold('Valoraciones', filters, list, status, more);
+        details.className = 'activity';
+        const hint = node('span','Ver todas');
+        hint.setAttribute('aria-hidden','true');
+        details.firstChild.append(hint);
+        root.append(node('style', css), details);
+        target.prepend(host);
+
+        let mine = false;
+        let version = 0;
+        let before;
+        function card(entry) {
+            const article = node('article');
+            const movie = node('a','',{href:'#/details?id=' + entry.Movie + '&serverId=' +
+                encodeURIComponent(api.serverId())});
+            const poster = node('span','',{className:'poster'});
+            poster.setAttribute('aria-hidden','true');
+            if (entry.Poster) {
+                const img = node('img','',{alt:'', loading:'lazy', decoding:'async',
+                    src:api.getUrl('Items/' + entry.Movie + '/Images/Primary', {maxWidth:180})});
+                img.onerror = () => img.remove();
+                poster.append(img);
+            }
+            const title = node('b', entry.Title);
+            if (entry.Year) title.append(node('small',' ' + entry.Year));
+            movie.append(poster, title);
+            const byline = node('div','',{className:'row'});
+            const scale = node('span','',{className:'stars'});
+            scale.setAttribute('aria-hidden','true');
+            for (let i=2; i<=10; i+=2) {
+                scale.append(node('i','',{className:entry.HalfStars >= i ? 'full' :
+                    entry.HalfStars === i - 1 ? 'half' : ''}));
+            }
+            byline.append(node('b',entry.Name), scale, node('strong',stars(entry.HalfStars) + ' / 5'),
+                node('small',new Date(entry.Updated).toLocaleDateString('es')));
+            article.append(movie, byline);
+            if (entry.Text) {
+                const text = node('p',entry.Text);
+                article.append(entry.Spoiler ? fold('Mostrar spoiler',text) : text);
+            }
+            return article;
+        }
+
+        async function load(reset) {
+            const request = ++version;
+            if (reset) {
+                list.replaceChildren();
+                before = null;
+            }
+            more.hidden = true;
+            status.textContent = 'Cargando valoraciones…';
+            const current = () => host.isConnected && details.open && request === version &&
+                api.getCurrentUserId() === user;
+            try {
+                const result = await api.getJSON(api.getUrl('ReelClub/activity',
+                    {mine:String(mine), ...(before ? {before} : {})}));
+                if (!current()) return;
+                list.append(...result.Entries.map(card));
+                status.textContent = list.childElementCount ? '' : mine ?
+                    'Todavía no has puntuado ninguna película.' : 'Todavía no hay valoraciones. Puntúa una película desde su ficha.';
+                more.textContent = 'Ver más';
+                before = result.Next;
+                more.hidden = !before;
+            } catch {
+                if (!current()) return;
+                status.textContent = 'No se pudieron cargar las valoraciones.';
+                more.textContent = 'Reintentar';
+                more.hidden = false;
+            }
+        }
+        more.onclick = () => load(false);
+        for (const [index, label] of ['Todas','Las mías'].entries()) {
+            const button = node('button',label,{type:'button'});
+            button.setAttribute('aria-pressed',String(index === 0));
+            button.onclick = () => {
+                if (mine === Boolean(index)) return;
+                mine = Boolean(index);
+                for (const tab of filters.children) tab.setAttribute('aria-pressed',String(tab === button));
+                load(true);
+            };
+            filters.append(button);
+        }
+        details.ontoggle = () => {
+            hint.textContent = details.open ? 'Cerrar' : 'Ver todas';
+            if (details.open) load(true);
+            else {
+                version++;
+                list.replaceChildren();
+            }
+        };
+    }
+
     let current;
     // Jellyfin caches detail pages and reuses them across route changes.
     function mount() {
         const api = window.ApiClient;
         const id = location.hash.match(/^#\/details\?.*?\bid=([a-f0-9]{32})\b/i)?.[1];
         const user = api?.getCurrentUserId?.();
+        mountHome(api, user);
         const target = document.querySelector('.itemDetailPage:not(.hide) .detailSectionContent');
         if (current && current.target === target && current.id === id && current.user === user && current.host.isConnected) return;
         current?.host.remove();
@@ -397,7 +534,7 @@
         current = {id, user, host, target};
         api.getItem(user, id).then(item => {
             if (host.isConnected && item.Type === 'Movie') return panel(host, api, id);
-        }).catch(() => { host.textContent = 'ReelClub · Película no disponible.'; });
+        }).catch(() => { host.textContent = 'Película no disponible.'; });
     }
     window.addEventListener('hashchange', mount);
     setInterval(mount, 800);

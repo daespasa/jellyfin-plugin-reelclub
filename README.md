@@ -6,6 +6,10 @@
 
 ![ReelClub showing two ratings, a profile link and a collapsed spoiler](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/download/v0.1.0/panel-1440.png)
 
+## Home activity (development build)
+
+Open **Valoraciones** on Home to browse recent ratings. Choose **Todas** for the shared feed or **Las mías** for your own entries. Select a poster or title to open its movie. The server checks library access for both the reviewer and the reader before including a rating. The feed loads twelve entries on demand and uses Jellyfin's own poster images.
+
 ## Letterboxd preview
 
 The [0.2 preview](docs/letterboxd.md) adds per-viewer OAuth, rating transfers in both directions and optional review text. These are explicit per-film operations. An approved Letterboxd client and HTTPS are required. Provider tests use simulated accounts. The stable catalog still serves 0.1.

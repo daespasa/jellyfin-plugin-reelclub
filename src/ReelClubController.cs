@@ -76,6 +76,55 @@ public sealed class ReelClubController(ILibraryManager library, IUserManager use
     private static int? Tmdb(Movie? item) =>
         int.TryParse(item?.ProviderIds.GetValueOrDefault("Tmdb"), out var id) && id > 0 ? id : null;
 
+    // A deterministic tie-breaker keeps simultaneous reviews distinct without returning user IDs.
+    private static string Position(Review review)
+    {
+        var key = SHA256.HashData([.. review.Movie.ToByteArray(), .. review.Author.ToByteArray()]);
+        return review.Updated.UtcTicks.ToString("X16") + Convert.ToHexString(key);
+    }
+
+    [HttpGet("activity")]
+    public IActionResult Activity([FromQuery] bool mine = false, [FromQuery] string? before = null)
+    {
+        var viewer = Viewer;
+        if (viewer == Guid.Empty) return Unauthorized();
+        if (before != null && (before.Length != 80 || !before.All(char.IsAsciiHexDigit))) return BadRequest();
+        before = before?.ToUpperInvariant();
+
+        const int pageSize = 12;
+        var rows = new List<object>();
+        var data = store.Read();
+        string? last = null;
+        var candidates = data.Reviews.Where(r => !mine || r.Author == viewer)
+            .Select(r => (Review: r, Key: Position(r)))
+            .Where(r => before == null || string.CompareOrdinal(r.Key, before) < 0)
+            .OrderByDescending(r => r.Key, StringComparer.Ordinal);
+        foreach (var (review, key) in candidates)
+        {
+            HttpContext.RequestAborted.ThrowIfCancellationRequested();
+            var movie = Visible(review.Movie, viewer);
+            if (movie == null || (review.Author != viewer && Visible(review.Movie, review.Author) == null))
+                continue;
+            var author = users.GetUserById(review.Author);
+            if (author == null) continue;
+            if (rows.Count == pageSize) return Ok(new { Entries = rows, Next = last });
+            last = key;
+            rows.Add(new
+            {
+                Movie = review.Movie.ToString("N"),
+                Title = movie.Name,
+                Year = movie.ProductionYear,
+                Poster = movie.HasImage(MediaBrowser.Model.Entities.ImageType.Primary, 0),
+                Name = author.Username,
+                review.Body.HalfStars,
+                review.Body.Text,
+                review.Body.Spoiler,
+                review.Updated
+            });
+        }
+        return Ok(new { Entries = rows, Next = (string?)null });
+    }
+
     [HttpGet("export")]
     public IActionResult Export()
     {
