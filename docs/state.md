@@ -35,3 +35,7 @@ Release build, whitespace and JavaScript syntax checks passed. The Jellyfin 12.4
 The star immediately before Search replaces the Home row. Jellyfin Web keeps an inactive header mounted, so the script anchors to the visible Search control in the React or classic header. A native modal dialog provides focus containment and Escape handling. Ratings are fetched only after opening the dialog.
 
 The Jellyfin 12.4 sandbox with File Transformation passed the browser flow at 360, 1024 and 1440 pixels. Touch emulation at 320, 360 and 412 pixels covered opening, outside dismissal and search. Captures are generated under `dist/header-*.png`. Check the official Android app on a physical device after deployment.
+
+## 0.2.0-preview.2 · 2026-12-13
+
+The preview package includes the header shortcut and shared feed. The previous Home row and gradient styling are superseded. Both previews use assembly version 0.2.0.0. Compare release checksums when upgrading. The stable catalog remains at 0.1.0 pending live Letterboxd acceptance.

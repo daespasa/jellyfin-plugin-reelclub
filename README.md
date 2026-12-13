@@ -2,13 +2,17 @@
 
 **A film club inside Jellyfin Web.** Give a film half a star to five stars, leave a short review and see what the people on your server thought. Spoilers stay folded until the reader opens them.
 
-[Download](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/latest) · [Instalación en español](docs/instalacion.md) · [Contributing](CONTRIBUTING.md) · [GPL-3.0](LICENSE)
+[Preview 2](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/tag/v0.2.0-preview.2) · [Stable download](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/latest) · [Instalación en español](docs/instalacion.md) · [Contributing](CONTRIBUTING.md) · [GPL-3.0](LICENSE)
 
-![ReelClub showing two ratings, a profile link and a collapsed spoiler](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/download/v0.1.0/panel-1440.png)
+## Ratings in the header · preview 2
 
-## Ratings in the header (development build)
+![Jellyfin Web toolbar with a star immediately before Search](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/download/v0.2.0-preview.2/header-360.png)
 
 Select the star next to Search in the Jellyfin Web header to browse recent ratings. Choose **Todas** for the shared feed or **Las mías** for your own entries. Select a poster or title to open its movie. The server checks library access for both the reviewer and the reader before including a rating. The feed loads twelve entries on demand and uses Jellyfin's own poster images.
+
+![Shared ratings with a collapsed spoiler in the Spanish interface](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/download/v0.2.0-preview.2/ratings-360.png)
+
+[See the movie rating editor](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/download/v0.2.0-preview.2/panel-1440.png)
 
 ## Letterboxd preview
 
@@ -23,7 +27,7 @@ The [0.2 preview](docs/letterboxd.md) adds per-viewer OAuth, rating transfers in
 | Language | Spanish interface |
 | Storage | Local JSON ledger and optional encrypted grants in the preview |
 
-This first release covers movies. Native TV and mobile clients do not display the panel. Web layout changes may require updating the script.
+Ratings cover movies in Jellyfin Web. The preview has been tested with Chromium touch emulation. Native client support is unverified. Web layout changes may require updating the script.
 
 ## Install
 
@@ -34,7 +38,7 @@ This first release covers movies. Native TV and mobile clients do not display th
    https://raw.githubusercontent.com/daespasa/jellyfin-plugin-reelclub/main/manifest.json
    ```
 
-   For manual installation, stop Jellyfin, extract the release ZIP into a writable `plugins/ReelClub/` directory and start Jellyfin. Use one installation method.
+   For **preview 2**, use the manual ZIP instead of the stable catalog. Verify the archive against the published `SHA256SUMS`, stop Jellyfin and extract it into a writable `plugins/ReelClub/` directory. When upgrading from preview 1, replace the existing DLL in place. Both previews report assembly version `0.2.0.0`. Keep only one copy and restart Jellyfin.
 3. Add the following tag once before `</body>` in Jellyfin Web's `index.html`. The plugin serves the JavaScript locally. For the official Docker image see the [mount instructions](docs/instalacion.md).
 
    ```html
