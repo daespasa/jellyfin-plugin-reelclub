@@ -1,0 +1,5 @@
+bin/
+obj/
+.revisiones/
+dist/
+node_modules/
