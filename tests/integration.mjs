@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
+import {chromium} from 'playwright';
+
+const url = 'http://127.0.0.1:18096/';
+const password = 'Disposable-Fixture-123!';
+async function request(path, session = '', method = 'GET', body, expected) {
+    const response = await fetch(url + path, {
+        method,
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'MediaBrowser Client="ReelTest", Device="Browser", DeviceId="reeltest", Version="1"' +
+                (session ? ', Token="' + session + '"' : '')
+        },
+        body: JSON.stringify(body)
+    });
+    if (expected) return assert.equal(response.status, expected, path);
+    assert.ok(response.ok, path + ' returned ' + response.status);
+    if (response.status !== 204) return response.json();
+}
+const login = async Username => (await request('Users/AuthenticateByName', '', 'POST', {Username, Pw:password})).AccessToken;
+const info = await request('System/Info/Public');
+if (!info.StartupWizardCompleted) {
+    await request('Startup/User');
+    await request('Startup/User', '', 'POST', {Name:'Ada', Password:password});
+    await request('Startup/Complete', '', 'POST');
+    const admin = await login('Ada');
+    await request('Users/New', admin, 'POST', {Name:'Leo', Password:password});
+    await request('Library/VirtualFolders?name=Films&collectionType=movies&paths=/movies&refreshLibrary=true', admin, 'POST', {});
+}
+const ada = await login('Ada');
+const leo = await login('Leo');
+let movie;
+for (let i=0; i<45 && !movie; i++) {
+    await delay(1000);
+    movie = (await request('Items?Recursive=true&IncludeItemTypes=Movie', ada)).Items[0];
+}
+assert.ok(movie, 'Movie scan timed out');
+const path = 'ReelClub/' + movie.Id;
+await request(path, '', 'GET', undefined, 401);
+await request(path, ada, 'DELETE');
+await request(path, leo, 'DELETE');
+await request(path, ada, 'PUT', {HalfStars:11, Text:''}, 400);
+await request('ReelClub/profile', ada, 'PUT', {Handle:'../bad'}, 400);
+await request('ReelClub/profile', ada, 'PUT', {Handle:'ada_film'});
+const draft = {HalfStars:7, Text:'<img src=x> Orbit', Spoiler:true};
+await request(path, ada, 'PUT', draft);
+await request(path, ada, 'PUT', {...draft, HalfStars:9});
+await request(path, leo, 'PUT', draft);
+assert.equal((await request(path, ada)).Entries.length, 2);
+await request(path, leo, 'DELETE');
+const result = await request(path, leo);
+assert.equal(result.Entries.length, 1);
+assert.equal(result.Entries[0].Mine, false);
+assert.equal(result.Entries[0].HalfStars, 9);
+assert.equal(result.Entries[0].Handle, 'ada_film');
+assert.deepEqual(await request('ReelClub/export', leo), []);
+assert.deepEqual(await request('ReelClub/export', ada), [{Tmdb:12345, Rating:4.5}]);
+console.log('PASS API permissions, validation, upsert, deletion and private export');
+
+const browser = await chromium.launch();
+try {
+    const page = await browser.newPage({locale:'es-ES'});
+    page.setDefaultTimeout(9000);
+    page.on('pageerror', e => console.error(e.message.slice(0,100)));
+    page.on('response', r => { if (r.status()>=400) console.warn(r.status(),new URL(r.url()).pathname); });
+    await page.goto(url + 'web/');
+    await page.locator('#txtManualName').fill('Leo');
+    await page.locator('#txtManualPassword').fill(password);
+    await page.locator('#txtManualPassword').press('Enter');
+    await page.waitForURL(/#\/home/);
+    await page.goto(url + 'web/#/details?id=' + movie.Id + '&serverId=' + info.Id);
+    const panel = page.getByRole('region',{name:'ReelClub'});
+    const score = panel.getByRole('combobox');
+    await score.waitFor();
+    assert.equal(await panel.locator('img').count(),0);
+    await panel.getByText('Mostrar spoiler').click();
+    await panel.getByText('<img src=x> Orbit').waitFor();
+    await score.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await score.selectOption('8');
+    await panel.getByRole('textbox',{name:'Tu reseña'}).fill('Me quedo con el plano final.');
+    await panel.getByRole('button',{name:'Publicar'}).click();
+    await panel.getByText(/2 votos/).waitFor();
+    await page.reload();
+    await panel.getByText(/2 votos/).waitFor();
+    for (const [width,height] of [[1440,900],[1024,768],[360,800]]) {
+        await page.setViewportSize({width,height});
+        await panel.scrollIntoViewIfNeeded();
+        await panel.screenshot({path:'dist/panel-'+width+'.png'});
+        assert.ok(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth));
+    }
+    await panel.getByText('Letterboxd',{exact:true}).click();
+    const download = page.waitForEvent('download');
+    await panel.getByText('Descargar mis notas').click();
+    assert.equal((await download).suggestedFilename(),'reelclub.csv');
+    console.log('PASS browser review, spoiler, persistence, three widths, download');
+} finally {
+    await browser.close();
+}
