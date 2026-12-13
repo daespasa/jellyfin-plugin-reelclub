@@ -8,32 +8,102 @@
     const link = (text, path) => node('a', text, {
         href: 'https://letterboxd.com/' + path, target: '_blank', rel: 'noopener noreferrer'
     });
+    const stars = halfStars => String(halfStars / 2).replace('.', ',');
     const fold = (label, ...children) => {
         const details = node('details');
         details.append(node('summary', label), ...children);
         return details;
     };
     const css = `
-        :host {display:block; margin:1.5em 0; color:#f6f7fa; text-align:left; font-size:1rem}
-        section {background:#171c24; padding:clamp(14px,3vw,26px); border-radius:16px; max-width:760px;
-            line-height:1.5; overflow-wrap:anywhere; --mint:#89efd1; --gold:#ffd278}
-        header, .row {display:flex; align-items:center; flex-wrap:wrap; gap:.7em}
-        header {justify-content:space-between}
-        h2 {margin:0; font-size:1.35em; letter-spacing:-.03em}
+        :host {display:block; margin:1.5em 0; color:#fff; text-align:left; font-size:1rem}
+        * {box-sizing:border-box; min-width:0}
+        section {
+            --mint:#acffed; --gold:#ffe09a; --muted:#d0dbe7; --edge:#ffffff38;
+            --shine:inset 0 1px 1px #ffffff57, inset 0 -1px 2px #ffffff1a, 0 5px 14px #0002;
+            background:linear-gradient(128deg,#ffffff12,transparent 28%),radial-gradient(ellipse 75% 290px at 5% -5%,#178f8875,transparent),
+                radial-gradient(ellipse 60% 330px at 100% 0%,#8067e779,transparent),#10131df2;
+            border:1px solid var(--edge); box-shadow:var(--shine); border-radius:28px;
+            padding:clamp(14px,2vw,26px); max-width:860px; line-height:1.45; overflow-wrap:anywhere;
+            container-type:inline-size
+        }
+        header,.row,.rating,.actions,.stats {display:flex; align-items:center; flex-wrap:wrap; gap:.65em}
+        header,.rating {justify-content:space-between}
+        header {margin-bottom:1em}
+        h2 {margin:0; font-size:1.65em; letter-spacing:-.05em}
         strong {color:var(--gold)}
-        small {color:#c1cada; font-size:.9em}
-        article, footer {margin-top:1em; padding-top:1em; border-top:1px solid #49505d}
+        small {color:var(--muted); font-size:.88em}
+        .stats,.avatar,button,.dial {background:linear-gradient(158deg,#ffffff31,#ffffff09 46%,#ffffff18);
+            border:1px solid var(--edge); box-shadow:var(--shine); border-radius:99px}
+        .stats {padding:.25em .9em; gap:.55em}
+        .stats strong {font-size:1.25em}
+        .editor {padding:16px; border-radius:20px; background:#0b0e1e66; border:1px solid var(--edge)}
+        .dial {display:flex; padding:2px 4px; max-width:100%; margin:0}
+        .dial input {appearance:none; width:24px; height:44px; margin:0; cursor:pointer; background:none}
+        .dial input::before {content:""; display:block; width:100%; height:100%;
+            background:var(--gold); clip-path:polygon(100% 5%,100% 81%,49% 96%,59% 61%,17% 36%,75% 31%)}
+        .dial input:nth-child(even) {transform:scaleX(-1)}
+        .dial input:checked ~ input::before,.dial.empty input::before {background:#a2abbc}
+        .dial:focus-within,:focus-visible {outline:3px solid var(--mint); outline-offset:3px}
+        .rating b {font-weight:600}
+        button.step {display:none; width:44px; height:44px; padding:0; font-size:1.2em}
+        @container (max-width:275px) {
+            .rating b {width:100%; text-align:center}
+            button.step {display:block}
+            .dial {width:100%; justify-content:center}
+        }
+        .sr {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+        .rating b span {color:var(--gold); margin-left:.55em}
+        article,footer {margin-top:1em; padding-top:1em; border-top:1px solid var(--edge)}
+        .avatar {display:grid; place-items:center; width:38px; height:38px; color:var(--mint); font-weight:bold}
+        article:nth-child(even) .avatar {color:#eddcff; background:#8067e738}
+        article strong {margin-left:auto}
+        article p {margin-left:49px}
         p {white-space:pre-wrap; margin:.45em 0}
-        button, select, input, textarea {font:inherit; border:1px solid #8896a9; border-radius:8px;
-            color:inherit; background:#222b37; padding:.55em .85em; min-height:44px; max-width:100%; box-sizing:border-box}
-        textarea {display:block; width:100%; margin:.5em 0; resize:vertical}
-        input[type=checkbox] {vertical-align:middle; width:20px; margin:0 .4em 0 0; accent-color:var(--mint)}
-        button, select, summary, label {cursor:pointer}
-        summary {line-height:2.8; color:var(--mint)}
+        button,input:not([type]),textarea {font:inherit; color:inherit; padding:.55em 1em;
+            min-height:44px; max-width:100%; border-color:#99a5bc}
+        textarea,input:not([type]) {background:#080b1678; border:1px solid #8794ab; border-radius:15px}
+        textarea {display:block; width:100%; margin:.85em 0; resize:vertical}
+        ::placeholder {color:#bac6d8; opacity:1}
+        input[type=checkbox] {appearance:none; vertical-align:middle; width:40px; flex:none; height:24px;
+            margin:0 .55em 0 0; padding:2px; border:1px solid #aeb8c9; border-radius:20px; cursor:pointer; background:#374052}
+        input[type=checkbox]::before {content:""; display:block; width:18px; height:18px; background:white;
+            box-shadow:0 1px 5px #0006; border-radius:50%}
+        input[type=checkbox]:checked {background:var(--mint)}
+        input[type=checkbox]:checked::before {transform:translateX(16px); background:#142235}
+        @media (prefers-reduced-motion:no-preference) {
+            input[type=checkbox]::before {transition:transform .15s ease-out}
+            button {transition:box-shadow .15s}
+        }
+        @media (forced-colors:active) {
+            input[type=checkbox] {appearance:auto}
+            input[type=checkbox]::before {display:none}
+        }
+        .actions label {margin-right:auto; display:flex; align-items:center; min-height:44px}
+        .editor small {display:block; margin-top:.7em}
+        button,summary,label {cursor:pointer}
+        summary {padding:.65em 0; min-height:44px; color:var(--mint)}
+        footer>details>summary {color:white; font-weight:bold}
+        footer>details>summary:after {content:""; display:inline-block; width:12px; height:12px; border-radius:50%;
+            background:#71e4a4; box-shadow:-10px 0 #ff984d,10px 0 #74bfff; margin-left:20px}
         a {color:var(--mint); text-underline-offset:.2em}
-        button.primary {background:var(--mint); border:none; color:#101c20; font-weight:bold}
-        :focus-visible {outline:3px solid var(--gold); outline-offset:3px}
+        button.primary {background:linear-gradient(155deg,#edfffb,#87e6db); border-color:white; color:#101c20; font-weight:bold}
+        button:hover {border-color:white; box-shadow:var(--shine),0 0 0 2px #ffffff38}
+        button:active {box-shadow:inset 0 2px 6px #0005}
         [role=status]:empty {display:none}
+        @container (max-width:480px) {
+            .editor {padding:10px}
+            .dial input::before {height:min(44px,16cqw); margin:auto}
+            .dial input {display:grid; align-items:center}
+            .rating {justify-content:center}
+            .actions label {width:100%}
+            .actions button {flex:auto}
+            article p {margin-left:0}
+            .stats {font-size:.92em}
+        }
+        @media (forced-colors:active) {
+            .dial input::before {forced-color-adjust:none; background:Highlight}
+            .dial input:checked ~ input::before,.dial.empty input::before {background:GrayText}
+        }
     `;
 
     async function panel(host, api, id) {
@@ -120,7 +190,7 @@
                 const result = await call(id + '/sync', {Direction:'compare', IncludeReview:review});
                 if (!result || include.checked !== review) return;
                 const remote = result.Letterboxd;
-                const format = value => value ? '★ ' + value/2 : 'Sin nota';
+                const format = value => value ? '★ ' + stars(value) : 'Sin nota';
                 preview.append(node('p', 'Jellyfin · ' + format(result.Local) + '   /   Letterboxd · ' + format(remote.HalfStars)));
                 if (review && remote.Text) preview.append(fold('Ver reseña de Letterboxd', node('p', remote.Text)));
                 const row = node('div','',{className:'row'});
@@ -200,40 +270,81 @@
             const mine = entries.find(e => e.Mine);
             const header = node('header');
             const average = entries.reduce((sum,e) => sum + e.HalfStars, 0) / (entries.length * 2);
-            header.append(node('h2','ReelClub'), node('strong', entries.length ?
-                '★ ' + average.toFixed(1) + ' / 5 · ' + entries.length + (entries.length === 1 ? ' voto' : ' votos') :
-                'Sé el primero en puntuar'));
-            const score = node('select');
-            score.setAttribute('aria-label','Tu puntuación');
-            score.add(new Option('Puntuar…',''));
-            for (let i=10; i>0; i--) score.add(new Option('★ ' + i/2 + ' / 5', String(i)));
-            score.value = String(mine?.HalfStars ?? '');
+            const stats = node('div', '', {className:'stats'});
+            if (entries.length) {
+                stats.append(node('strong', '★ ' + average.toFixed(1).replace('.', ',')),
+                    node('small', entries.length + (entries.length === 1 ? ' voto' : ' votos')));
+            } else stats.append(node('small', 'Sé el primero en puntuar'));
+            header.append(node('h2','ReelClub'), stats);
+
+            const rating = node('div', '', {className:'rating'});
+            const dial = node('div', '', {className:'dial', role:'radiogroup'});
+            dial.setAttribute('aria-label','Tu puntuación');
+            const title = node('b','Tu puntuación');
+            const announcement = node('span', '', {className:'sr'});
+            announcement.setAttribute('aria-live','polite');
+            const output = node('span');
+            title.append(output);
+            let score = mine?.HalfStars ?? 0;
+            const display = () => {
+                dial.classList.toggle('empty', !score);
+                output.textContent = score ? stars(score) + ' / 5' : '';
+            };
+            for (let i=1; i<=10; i++) {
+                const radio = node('input', '', {type:'radio', name:'rating', checked:score === i});
+                radio.setAttribute('aria-label', stars(i) + ' de 5');
+                radio.onchange = () => {
+                    announcement.textContent = '';
+                    if (status.textContent === 'Elige una puntuación.') status.textContent = '';
+                    score = i;
+                    display();
+                };
+                dial.append(radio);
+            }
+            display();
+            const step = delta => {
+                const control = node('button', delta < 0 ? '−' : '+', {type:'button', className:'step'});
+                control.setAttribute('aria-label', delta < 0 ? 'Restar media estrella' : 'Sumar media estrella');
+                control.onclick = () => {
+                    if (!score && delta < 0) return;
+                    const next = Math.min(10, Math.max(1, score + delta));
+                    dial.children[next - 1].click();
+                    announcement.textContent = stars(next) + ' de 5';
+                };
+                return control;
+            };
+            rating.append(title, dial, step(-1), step(1), announcement);
             const text = node('textarea', '', {rows:2, maxLength:2000, value:mine?.Text ?? '',
                 placeholder:'¿Qué te ha parecido? (opcional)'});
             text.setAttribute('aria-label','Tu reseña');
             const spoiler = node('input', '', {type:'checkbox', checked:!!mine?.Spoiler});
             const label = node('label');
             label.append(spoiler, 'Contiene spoilers');
-            const actions = node('div', '', {className:'row'});
-            actions.append(score, label, button(mine ? 'Actualizar' : 'Publicar', () => {
-                if (!score.value) {
+            const actions = node('div', '', {className:'actions'});
+            actions.append(label, button(mine ? 'Actualizar' : 'Publicar', () => {
+                if (!score) {
                     status.textContent = 'Elige una puntuación.';
-                    score.focus();
+                    dial.firstElementChild.focus();
                     return;
                 }
-                return write('PUT', id, {HalfStars:Number(score.value), Text:text.value.trim(), Spoiler:spoiler.checked});
+                return write('PUT', id, {HalfStars:score, Text:text.value.trim(), Spoiler:spoiler.checked});
             }, true));
             if (mine) actions.append(button('Eliminar', () => {
                 if (confirm('¿Eliminar tu valoración y reseña?')) return write('DELETE', id);
                 status.textContent = '';
             }));
-            body.replaceChildren(header, node('small','Visible con tu nombre para quienes tengan acceso a esta película.'), text, actions);
+            const editor = node('div', '', {className:'editor'});
+            editor.append(rating, text, actions, node('small','Quienes tengan acceso a la película verán tu nombre y tu valoración.'));
+            body.replaceChildren(header, editor);
             for (const entry of entries) {
                 const card = node('article');
                 const line = node('div', '', {className:'row'});
-                line.append(node('b', entry.Name), node('strong','★ ' + entry.HalfStars/2),
+                const avatar = node('span', Array.from(entry.Name)[0]?.toUpperCase(), {className:'avatar'});
+                avatar.setAttribute('aria-hidden','true');
+                line.append(avatar, node('b', entry.Name),
                     node('small',new Date(entry.Updated).toLocaleDateString('es')));
                 if (entry.Handle) line.append(link('@' + entry.Handle, entry.Handle + '/'));
+                line.append(node('strong','★ ' + stars(entry.HalfStars)));
                 card.append(line);
                 const review = node('p', entry.Text);
                 if (entry.Text) card.append(entry.Spoiler ? fold('Mostrar spoiler', review) : review);
@@ -248,7 +359,7 @@
             links.append(button('Descargar mis notas',download), link('Importar CSV ↗','import/'));
             if (Tmdb) links.append(link('Ver película ↗','tmdb/' + Tmdb + '/'));
             const account = connection(Tmdb, mine, () => text.value !== (mine?.Text ?? '') ||
-                Number(score.value) !== (mine?.HalfStars ?? 0) || spoiler.checked !== !!mine?.Spoiler);
+                score !== (mine?.HalfStars ?? 0) || spoiler.checked !== !!mine?.Spoiler);
             const details = fold('Letterboxd', account.box,
                 fold('Perfil público y CSV', node('p','El enlace público es independiente de tu cuenta conectada. Déjalo vacío para quitarlo.'),
                     profile, node('p','El CSV contiene tus notas con ID de TMDB. No incluye reseñas.'), links));

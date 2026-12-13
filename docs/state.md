@@ -14,3 +14,9 @@ No live Letterboxd import, native clients or other server versions were tested. 
 The [OAuth integration](letterboxd.md) follows [ADR 0002](adr/0002-letterboxd-oauth.md). Local checks cover locked restore, whitespace, JavaScript syntax, Release build and npm test. The tests use a simulated HTTP provider for account isolation, refresh, browser binding, consent and conflict detection, plus a disposable Jellyfin instance and Chromium for the disabled state and simulated transfer controls.
 
 The stable catalog remains at 0.1.0. No production deployment or real member writes have been performed. The next step is to obtain a client registration and run the live acceptance checklist in the setup guide. Keep this release out of the stable catalog until then.
+
+## Glass rating panel · 2026-12-13
+
+The movie panel uses native half-star radio controls, compact step buttons, reviewer initials and CSS gradients in the existing shadow root. This keeps rendering local without adding a graphics runtime or changing the API, stored reviews or [account consent](adr/0002-letterboxd-oauth.md).
+
+JavaScript syntax checks, dotnet format whitespace and npm test passed. The Jellyfin 12.4 sandbox covers a missing rating, mouse and keyboard score changes, narrow controls, persisted ratings, spoilers and simulated sync. Chromium screenshots are generated in dist at 360, 1024 and 1440 pixels. Touch emulation passed separately. The physical Android client and live Letterboxd connection remain unverified. Next, check the panel on a signed-in Android client before promoting the preview.

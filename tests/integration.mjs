@@ -87,15 +87,19 @@ try {
     await page.waitForURL(/#\/home/);
     await page.goto(url + 'web/#/details?id=' + movie.Id + '&serverId=' + info.Id);
     const panel = page.getByRole('region',{name:'ReelClub'});
-    const score = panel.getByRole('combobox');
+    const score = panel.getByRole('radio',{name:'3,5 de 5'});
     await score.waitFor();
     assert.equal(await panel.locator('img').count(),0);
     await panel.getByText('Mostrar spoiler').click();
     await panel.getByText('<img src=x> Orbit').waitFor();
-    await score.focus();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
-    await score.selectOption('8');
+    await panel.getByRole('button',{name:'Publicar'}).click();
+    await panel.getByText('Elige una puntuación.').waitFor();
+    assert.equal(await panel.getByRole('status').count(),1);
+    await score.click();
+    assert.ok(await score.isChecked());
+    assert.equal(await panel.getByText('Elige una puntuación.').count(),0);
+    await page.keyboard.press('ArrowRight');
+    assert.ok(await panel.getByRole('radio',{name:'4 de 5',exact:true}).isChecked());
     await panel.getByRole('textbox',{name:'Tu reseña'}).fill('Me quedo con el plano final.');
     await panel.getByRole('button',{name:'Publicar'}).click();
     await panel.getByText(/2 votos/).waitFor();
@@ -103,8 +107,20 @@ try {
     await panel.getByText(/2 votos/).waitFor();
     for (const [width,height] of [[1440,900],[1024,768],[360,800]]) {
         await page.setViewportSize({width,height});
-        await panel.scrollIntoViewIfNeeded();
-        await panel.screenshot({path:'dist/panel-'+width+'.png'});
+        assert.ok(await panel.getByRole('radio',{name:'4 de 5',exact:true}).isChecked());
+        await panel.evaluate(n => n.scrollIntoView({block:'start'}));
+        await page.evaluate(() => window.scrollBy(0,-90));
+        await score.click({position:{x:2,y:3}});
+        assert.ok(await score.isChecked());
+        await page.keyboard.press('ArrowRight');
+        assert.ok(await panel.getByRole('radio',{name:'4 de 5',exact:true}).isChecked());
+        if (width === 360) {
+            await panel.getByRole('button',{name:'Sumar media estrella'}).click();
+            assert.ok(await panel.getByRole('radio',{name:'4,5 de 5'}).isChecked());
+            await panel.getByRole('button',{name:'Restar media estrella'}).click();
+            assert.ok(await panel.getByRole('radio',{name:'4 de 5',exact:true}).isChecked());
+        }
+        await panel.screenshot({path:'dist/panel-'+width+'.png',style:'.skinHeader, .headerTop, .mainDrawer {opacity:0!important}'});
         assert.ok(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth));
     }
     await panel.getByText('Letterboxd',{exact:true}).click();
@@ -144,6 +160,7 @@ try {
     assert.equal(await optIn.isChecked(),false);
     await compare.click();
     await panel.getByText('Enviar a Letterboxd').waitFor();
+    await panel.getByText(/Letterboxd · ★ 2,5/).waitFor();
     const connection = panel.locator('footer');
     await connection.scrollIntoViewIfNeeded();
     assert.ok(await connection.evaluate(n=>n.scrollWidth<=n.clientWidth));
