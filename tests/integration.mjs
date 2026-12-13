@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
 import {chromium} from 'playwright';
 
-const url = 'http://127.0.0.1:18096/';
+assert.match(process.argv[2], /^\d{1,5}$/);
+const url = 'http://127.0.0.1:' + process.argv[2] + '/';
 const password = 'Disposable-Fixture-123!';
 async function request(path, session = '', method = 'GET', body, expected) {
     const response = await fetch(url + path, {
@@ -49,6 +50,12 @@ await request(path, ada, 'PUT', {...draft, HalfStars:9});
 await request(path, leo, 'PUT', draft);
 assert.equal((await request(path, ada)).Entries.length, 2);
 await request(path, leo, 'DELETE');
+const account = await request("Users/Me", leo);
+const policy = "Users/" + account.Id + "/Policy";
+await request(policy, ada, "POST", {...account.Policy, EnableAllFolders:false, EnabledFolders:[]});
+await request(path, leo, "GET", undefined, 404);
+await request(path, leo, "PUT", draft, 404);
+await request(policy, ada, "POST", account.Policy);
 const result = await request(path, leo);
 assert.equal(result.Entries.length, 1);
 assert.equal(result.Entries[0].Mine, false);

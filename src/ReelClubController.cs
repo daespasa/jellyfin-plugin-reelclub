@@ -12,7 +12,8 @@ public sealed class ReelClubController(ILibraryManager library, IUserManager use
         && id != Guid.Empty && users.GetUserById(id) != null ? id : Guid.Empty;
 
     private Movie? Visible(Guid movie, Guid viewer) =>
-        viewer == Guid.Empty ? null : library.GetItemById<Movie>(movie, viewer);
+        viewer != Guid.Empty && users.GetUserById(viewer) is { } account
+            ? library.GetItemById<Movie>(movie, account) : null;
 
     [HttpGet("panel.js"), AllowAnonymous]
     public IActionResult Script() => File(typeof(Plugin).Assembly.GetManifestResourceStream("panel.js")!, "text/javascript");
