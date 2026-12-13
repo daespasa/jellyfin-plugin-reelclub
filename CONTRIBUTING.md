@@ -22,3 +22,5 @@ The GitHub Actions template lives in [docs/ci.yml](docs/ci.yml). A maintainer wi
 ## Packaging
 
 Build with `dotnet build src -c Release --no-restore`. Zip only `Jellyfin.Plugin.ReelClub.dll` at archive root. Share the SHA-256 digest with the archive. Jellyfin also expects an MD5 digest of the ZIP in the catalog manifest.
+
+The test command first runs the .NET provider contract checks in tests/Sync. This harness uses an in-memory HTTP handler and a disposable key. Live Letterboxd credentials must never be supplied to tests or CI. The browser test intercepts the account and transfer calls for the configured UI scenario.

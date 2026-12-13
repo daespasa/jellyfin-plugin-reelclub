@@ -32,3 +32,13 @@ En instalaciones sin Docker, inserta la misma etiqueta antes de `</body>` en el 
 Las notas se comparten dentro del servidor. El enlace de perfil es público y no acredita la titularidad. Para desvincularlo, borra el nombre y pulsa **Guardar perfil**. Para retirar una reseña, pulsa **Eliminar** en su ficha.
 
 Para desinstalar, retira primero el montaje o restaura el HTML original. Desinstala el plugin y reinicia. Conserva una copia del archivo `reelclub/reviews.json` del directorio de datos de Jellyfin si quieres recuperar las notas más adelante.
+
+## Conexión individual con Letterboxd en la versión preliminar 0.2
+
+El catálogo estable 0.1 solo ofrece enlace y CSV. La versión preliminar necesita [aprobación de Letterboxd](https://letterboxd.com/api-beta/access/) y las [cuatro variables de servidor](letterboxd.md). Usa HTTPS y el mismo origen registrado para el retorno de OAuth. No compartas contraseñas ni cookies con el servidor.
+
+En una película, abre **Letterboxd**, pulsa **Conectar mi cuenta** y autoriza en el mismo navegador. Vuelve y pulsa **Comprobar conexión**. Comprueba el usuario antes de sincronizar. El nombre del perfil público se gestiona por separado.
+
+Guarda primero tus cambios y pulsa **Comparar notas**. Elige la dirección y confirma. Enviar una nota también marca la película como vista. Al traer una nota se comparte con los usuarios que pueden ver la película. Activa **Incluir la reseña** solo si quieres trasladar también el texto y su aviso de spoilers en esa operación. Una reseña privada puede quedar visible en el destino. Se puede perder el formato. No se sincronizan borrados ni se publica en segundo plano.
+
+Si falla el envío, comprueba los dos sitios antes de repetirlo. La nota puede haberse guardado aunque la reseña haya fallado. **Desconectar** elimina el permiso guardado localmente. Retira también la autorización desde Letterboxd.

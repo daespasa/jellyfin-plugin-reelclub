@@ -8,3 +8,9 @@
 - See [ADR 0001](adr/0001-local-reviews.md) for storage and privacy decisions.
 
 No live Letterboxd import, native clients or other server versions were tested. GitHub Actions is inactive. The next maintainer step is to move [the CI template](ci.yml) to the workflow directory using a workflow-enabled session and verify its first run.
+
+## 0.2.0 preview · 2026-12-13
+
+The [OAuth integration](letterboxd.md) follows [ADR 0002](adr/0002-letterboxd-oauth.md). Local checks cover locked restore, whitespace, JavaScript syntax, Release build and npm test. The tests use a simulated HTTP provider for account isolation, refresh, browser binding, consent and conflict detection, plus a disposable Jellyfin instance and Chromium for the disabled state and simulated transfer controls.
+
+The stable catalog remains at 0.1.0. No production deployment or real member writes have been performed. The next step is to obtain a client registration and run the live acceptance checklist in the setup guide. Keep this release out of the stable catalog until then.

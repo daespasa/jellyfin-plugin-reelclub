@@ -6,6 +6,10 @@
 
 ![ReelClub showing two ratings, a profile link and a collapsed spoiler](https://github.com/daespasa/jellyfin-plugin-reelclub/releases/download/v0.1.0/panel-1440.png)
 
+## Letterboxd preview
+
+The [0.2 preview](docs/letterboxd.md) adds per-viewer OAuth, rating transfers in both directions and optional review text. These are explicit per-film operations. An approved Letterboxd client and HTTPS are required. Provider tests use simulated accounts. The stable catalog still serves 0.1.
+
 ## Compatibility
 
 | Component | Tested |
@@ -13,7 +17,7 @@
 | Server | Jellyfin 12.4, Linux x64, official Docker image |
 | Client | Bundled Jellyfin Web, classic movie details page, Chromium |
 | Language | Spanish interface |
-| Storage | One local JSON file under the server data directory |
+| Storage | Local JSON ledger and optional encrypted grants in the preview |
 
 This first release covers movies. Native TV and mobile clients do not display the panel. Web layout changes may require updating the script.
 
@@ -42,7 +46,7 @@ To uninstall, remove the tag, uninstall the plugin and restart Jellyfin. The led
 - One editable rating per Jellyfin account and movie ID. Each viewer needs library access. Publishing reveals your Jellyfin name, rating, optional text, date and optional profile link to those viewers. Spoilers are a display preference.
 - Expand **Letterboxd** to link a public username. Clear it to unlink everywhere. Handles are self-declared and unverified.
 - **Descargar mis notas** creates a personal [Letterboxd import CSV](https://letterboxd.com/about/importing-data/) with numeric `tmdbID,Rating` columns. Only accessible films with TMDB IDs qualify. For duplicates the most recent rating wins. Check matches before confirming the import.
-- There is no automatic account synchronization. The plugin never asks for Letterboxd credentials. Review text stays on your server.
+- The plugin never asks for Letterboxd passwords. CSV export omits review text. In the preview a viewer can opt in to sharing text during a transfer. See the [privacy and setup guide](docs/letterboxd.md).
 
 ## Scope
 
