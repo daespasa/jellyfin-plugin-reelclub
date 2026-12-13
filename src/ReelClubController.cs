@@ -25,7 +25,7 @@ public sealed class ReelClubController(ILibraryManager library, IUserManager use
         var item = Visible(movie, viewer);
         if (item == null) return NotFound();
         var data = store.Read();
-        var entries = data.Reviews.Where(r => r.Movie == movie)
+        var entries = data.Reviews.Where(r => r.Movie == movie && Visible(movie, r.Author) != null)
             .OrderByDescending(r => r.Updated)
             .Select(r => new
             {
@@ -54,7 +54,8 @@ public sealed class ReelClubController(ILibraryManager library, IUserManager use
     public IActionResult Remove(Guid movie)
     {
         var viewer = Viewer;
-        if (Visible(movie, viewer) == null) return NotFound();
+        // Allow withdrawal after library access is revoked without revealing movie existence.
+        if (viewer == Guid.Empty) return Unauthorized();
         store.Set(movie, viewer, null);
         return NoContent();
     }

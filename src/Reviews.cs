@@ -5,7 +5,7 @@ namespace ReelClub;
 
 public sealed record Draft(int HalfStars, string? Text, bool Spoiler)
 {
-    public bool Valid => HalfStars is >= 1 and <= 10 && Text?.Length <= 2000;
+    public bool Valid => HalfStars is >= 1 and <= 10 && (Text?.Length ?? 0) <= 2000;
 }
 
 public sealed record Profile(string? Handle)

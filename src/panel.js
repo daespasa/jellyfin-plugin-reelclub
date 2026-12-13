@@ -69,8 +69,12 @@
 
         async function write(type, path, data) {
             await api.ajax({type, url:url(path), contentType:'application/json', data:JSON.stringify(data)});
-            await refresh();
-            status.textContent = 'Cambios guardados.';
+            try {
+                await refresh();
+                status.textContent = 'Cambios guardados.';
+            } catch {
+                status.textContent = 'Cambios guardados. Recarga la página para verlos.';
+            }
         }
 
         async function download() {

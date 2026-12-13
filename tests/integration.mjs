@@ -50,11 +50,15 @@ await request(path, ada, 'PUT', {...draft, HalfStars:9});
 await request(path, leo, 'PUT', draft);
 assert.equal((await request(path, ada)).Entries.length, 2);
 await request(path, leo, 'DELETE');
+await request(path, leo, 'PUT', {HalfStars:4});
+assert.equal((await request(path, ada)).Entries.length, 2);
 const account = await request("Users/Me", leo);
 const policy = "Users/" + account.Id + "/Policy";
 await request(policy, ada, "POST", {...account.Policy, EnableAllFolders:false, EnabledFolders:[]});
 await request(path, leo, "GET", undefined, 404);
 await request(path, leo, "PUT", draft, 404);
+assert.equal((await request(path, ada)).Entries.length, 1);
+await request(path, leo, 'DELETE');
 await request(policy, ada, "POST", account.Policy);
 const result = await request(path, leo);
 assert.equal(result.Entries.length, 1);
@@ -102,6 +106,17 @@ try {
     const download = page.waitForEvent('download');
     await panel.getByText('Descargar mis notas').click();
     assert.equal((await download).suggestedFilename(),'reelclub.csv');
+    await page.route('**/ReelClub/' + movie.Id + '*', route =>
+        route.request().method() === 'GET' ? route.fulfill({status:503}) : route.continue());
+    await panel.getByText('Actualizar', {exact:true}).click();
+    await panel.getByText(/Cambios guardados. Recarga/).waitFor();
+    await panel.screenshot({path:'dist/refresh-error.png'});
+    await page.unrouteAll();
+    await request(path, ada, 'DELETE');
+    await request(path, leo, 'DELETE');
+    await page.reload();
+    await panel.getByText(/Sé el primero/).waitFor();
+    await panel.screenshot({path:'dist/empty.png'});
     console.log('PASS browser review, spoiler, persistence, three widths, download');
 } finally {
     await browser.close();
