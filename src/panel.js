@@ -90,6 +90,106 @@
             status.textContent = rows.length + ' películas exportadas.';
         }
 
+        // Load private account data only when the viewer expands Letterboxd.
+        function connection(tmdb, mine, dirty) {
+            const box = node('div');
+            const preview = node('div');
+            const include = node('input', '', {type:'checkbox'});
+            const label = node('label');
+            label.append(include, 'Incluir la reseña y su aviso de spoilers esta vez');
+            include.onchange = () => preview.replaceChildren();
+
+            async function call(path, data) {
+                try {
+                    return await api.ajax({type:'POST', url:url(path), contentType:'application/json',
+                        data:JSON.stringify(data), dataType:'json'});
+                } catch (error) {
+                    const reason = error?.clone ? await error.clone().json().catch(() => null) : null;
+                    status.textContent = reason?.Error || 'No se confirmó la operación. Compara de nuevo antes de repetirla.';
+                    return null;
+                }
+            }
+
+            async function compare() {
+                preview.replaceChildren();
+                if (dirty()) {
+                    status.textContent = 'Guarda los cambios locales antes de comparar.';
+                    return;
+                }
+                const review = include.checked;
+                const result = await call(id + '/sync', {Direction:'compare', IncludeReview:review});
+                if (!result || include.checked !== review) return;
+                const remote = result.Letterboxd;
+                const format = value => value ? '★ ' + value/2 : 'Sin nota';
+                preview.append(node('p', 'Jellyfin · ' + format(result.Local) + '   /   Letterboxd · ' + format(remote.HalfStars)));
+                if (review && remote.Text) preview.append(fold('Ver reseña de Letterboxd', node('p', remote.Text)));
+                const row = node('div','',{className:'row'});
+                const transfer = async direction => {
+                    if (dirty() || include.checked !== review) {
+                        status.textContent = 'Vuelve a comparar antes de sincronizar.';
+                        return;
+                    }
+                    const message = direction === 'push'
+                        ? 'Se sustituirá tu nota en Letterboxd y la película quedará marcada como vista.'
+                        : 'Tu nota de Letterboxd se compartirá con tu nombre en este servidor.';
+                    if (!confirm(message + (review ? ' También se publicará o sustituirá la reseña en el destino. Se puede perder el formato.' : '') + ' ¿Continuar?')) {
+                        status.textContent = 'Sin cambios.';
+                        return;
+                    }
+                    const saved = await call(id + '/sync', {Direction:direction, IncludeReview:review, Version:result.Version});
+                    preview.replaceChildren();
+                    include.checked = false;
+                    if (!saved) return;
+                    try {
+                        await refresh();
+                        status.textContent = 'Sincronización confirmada.';
+                    } catch {
+                        status.textContent = 'Sincronización confirmada. Recarga para ver los cambios.';
+                    }
+                };
+                if (result.Local && (!review || mine?.Text)) row.append(button('Enviar a Letterboxd', () => transfer('push')));
+                if (remote.HalfStars && (!review || remote.Text)) row.append(button('Traer a Jellyfin', () => transfer('pull')));
+                preview.append(row);
+                status.textContent = row.childElementCount ? '' : 'Falta una nota o reseña de origen.';
+            }
+
+            async function load() {
+                const state = await get('oauth');
+                box.replaceChildren();
+                status.textContent = '';
+                if (state.Account) {
+                    box.append(node('p', 'Conectado como @' + state.Account),
+                        button('Desconectar', async () => {
+                            await api.ajax({type:'DELETE', url:url('oauth')});
+                            await load();
+                            status.textContent = 'Conexión local eliminada. Puedes retirar el permiso en Letterboxd.';
+                        }));
+                }
+                if (!state.Configured) {
+                    box.append(node('p','Sincronización no disponible. Falta configurar una aplicación aprobada por Letterboxd.'));
+                } else if (!state.Account) {
+                    box.append(button('Conectar mi cuenta', async () => {
+                        const result = await call('oauth/start', {});
+                        if (!result) return;
+                        const target = new URL(result.Url);
+                        if (target.origin !== 'https://api.letterboxd.com' || target.pathname !== '/api/v0/auth/authorize')
+                            throw new Error('Invalid authorization destination');
+                        box.replaceChildren(node('a','Autorizar en Letterboxd ↗',{href:target.href,target:'_blank',rel:'noopener noreferrer'}),
+                            node('p','Usa este mismo navegador. El enlace caduca en cinco minutos.'),
+                            button('Comprobar conexión', load));
+                        status.textContent = '';
+                    }));
+                } else if (tmdb) {
+                    box.append(node('p','Compara tus notas de esta película y elige cuál conservar.'),
+                        label, node('br'), button('Comparar notas', compare, true), preview);
+                } else {
+                    box.append(node('p','Falta el identificador TMDB de esta película.'));
+                }
+            }
+            box.append(button('Comprobar conexión', load));
+            return {box, load};
+        }
+
         async function refresh() {
             const {Entries: entries, Profile, Tmdb} = await get(id);
             const mine = entries.find(e => e.Mine);
@@ -142,8 +242,17 @@
             const links = node('div','',{className:'row'});
             links.append(button('Descargar mis notas',download), link('Importar CSV ↗','import/'));
             if (Tmdb) links.append(link('Ver película ↗','tmdb/' + Tmdb + '/'));
-            footer.append(fold('Letterboxd', node('p','Perfil público sin verificar. Déjalo vacío para desvincularlo.'),
-                profile, node('p','Exporta tus notas con ID de TMDB. Las reseñas se quedan aquí.'), links));
+            const account = connection(Tmdb, mine, () => text.value !== (mine?.Text ?? '') ||
+                Number(score.value) !== (mine?.HalfStars ?? 0) || spoiler.checked !== !!mine?.Spoiler);
+            const details = fold('Letterboxd', account.box,
+                fold('Perfil público y CSV', node('p','El enlace público es independiente de tu cuenta conectada. Déjalo vacío para quitarlo.'),
+                    profile, node('p','El CSV contiene tus notas con ID de TMDB. No incluye reseñas.'), links));
+            details.addEventListener('toggle', () => {
+                if (details.open) account.load().catch(() => {
+                    status.textContent = 'No se pudo consultar la conexión de Letterboxd.';
+                });
+            });
+            footer.append(details);
             body.append(footer);
             status.textContent = '';
         }

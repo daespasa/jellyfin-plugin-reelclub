@@ -38,6 +38,10 @@ for (let i=0; i<45 && !movie; i++) {
 }
 assert.ok(movie, 'Movie scan timed out');
 const path = 'ReelClub/' + movie.Id;
+await request('ReelClub/oauth', '', 'GET', undefined, 401);
+await request('ReelClub/oauth/start', ada, 'POST', {}, 400);
+await request('ReelClub/oauth/callback?state=fake&code=fake', '', 'GET', undefined, 400);
+await request(path + '/sync', leo, 'POST', {Direction:'compare'}, 400);
 await request(path, '', 'GET', undefined, 401);
 await request(path, ada, 'DELETE');
 await request(path, leo, 'DELETE');
@@ -57,6 +61,7 @@ const policy = "Users/" + account.Id + "/Policy";
 await request(policy, ada, "POST", {...account.Policy, EnableAllFolders:false, EnabledFolders:[]});
 await request(path, leo, "GET", undefined, 404);
 await request(path, leo, "PUT", draft, 404);
+await request(path + "/sync", leo, "POST", {Direction:"compare"}, 404);
 assert.equal((await request(path, ada)).Entries.length, 1);
 await request(path, leo, 'DELETE');
 await request(policy, ada, "POST", account.Policy);
@@ -103,6 +108,8 @@ try {
         assert.ok(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth));
     }
     await panel.getByText('Letterboxd',{exact:true}).click();
+    await panel.getByText(/Sincronización no disponible/).waitFor();
+    await panel.getByText('Perfil público y CSV').click();
     const download = page.waitForEvent('download');
     await panel.getByText('Descargar mis notas').click();
     assert.equal((await download).suggestedFilename(),'reelclub.csv');

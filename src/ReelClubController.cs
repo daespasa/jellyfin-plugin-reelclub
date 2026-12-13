@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Http;
+using System.Security.Cryptography;
+using System.Text.Json;
 using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
@@ -6,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ReelClub;
 
 [ApiController, Authorize, Route("ReelClub"), ResponseCache(NoStore = true)]
-public sealed class ReelClubController(ILibraryManager library, IUserManager users, Reviews store) : ControllerBase
+public sealed class ReelClubController(ILibraryManager library, IUserManager users, Reviews store, Letterboxd sync) : ControllerBase
 {
     private Guid Viewer => Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id)
         && id != Guid.Empty && users.GetUserById(id) != null ? id : Guid.Empty;
@@ -84,4 +87,73 @@ public sealed class ReelClubController(ILibraryManager library, IUserManager use
             .Where(r => r.Tmdb.HasValue).DistinctBy(r => r.Tmdb).ToArray();
         return Ok(rows);
     }
+
+    private const string Cookie = "__Host-ReelClub";
+    private static CookieOptions Binding => new()
+    {
+        Secure = true, HttpOnly = true, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = TimeSpan.FromMinutes(5)
+    };
+
+    private async Task<IActionResult> Safe(Func<Task<IActionResult>> action)
+    {
+        try { return await action(); }
+        catch (SyncError ex) { return BadRequest(new { Error = ex.Message }); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or CryptographicException
+            or FormatException or JsonException or KeyNotFoundException or InvalidOperationException
+            or IOException or ArgumentException or OverflowException or UnauthorizedAccessException)
+        {
+            return StatusCode(502, new { Error = "No se pudo confirmar la operación. Compara de nuevo o reconecta Letterboxd." });
+        }
+    }
+
+    [HttpGet("oauth")]
+    public Task<IActionResult> Account() => Safe(() =>
+    {
+        var user = Viewer;
+        return Task.FromResult<IActionResult>(user == Guid.Empty ? Unauthorized() :
+            Ok(new { Configured = sync.Enabled, Account = sync.Account(user) }));
+    });
+
+    [HttpPost("oauth/start")]
+    public Task<IActionResult> Start() => Safe(async () =>
+    {
+        var user = Viewer;
+        if (user == Guid.Empty) return Unauthorized();
+        var result = await sync.Begin(user);
+        Response.Cookies.Append(Cookie, result.Browser, Binding);
+        return Ok(new { Url = result.Url });
+    });
+
+    [HttpGet("oauth/callback"), AllowAnonymous]
+    public Task<IActionResult> Callback([FromQuery] string? state, [FromQuery] string? code) => Safe(async () =>
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        Response.Headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+        if (string.IsNullOrEmpty(state) || string.IsNullOrEmpty(code)) return BadRequest("Vinculación cancelada.");
+        await sync.Complete(state, Request.Cookies[Cookie], code);
+        Response.Cookies.Delete(Cookie, Binding);
+        return Content("Cuenta conectada. Cierra esta pestaña y pulsa «Comprobar conexión» en Jellyfin.", "text/plain; charset=utf-8");
+    });
+
+    [HttpDelete("oauth")]
+    public Task<IActionResult> Disconnect() => Safe(async () =>
+    {
+        var user = Viewer;
+        if (user == Guid.Empty) return Unauthorized();
+        await sync.Disconnect(user);
+        return NoContent();
+    });
+
+    [HttpPost("{movie:guid}/sync"), RequestSizeLimit(1024)]
+    public Task<IActionResult> Synchronize(Guid movie, [FromBody] Choice choice) => Safe(async () =>
+    {
+        var user = Viewer;
+        var item = Visible(movie, user);
+        if (item == null) return NotFound();
+        if (Tmdb(item) is not int tmdb) return BadRequest(new { Error = "Esta película no tiene identificador TMDB." });
+        if (choice.Direction is not ("compare" or "pull" or "push")) return BadRequest();
+        var result = await sync.Sync(user, movie, tmdb, choice, store, () => Tmdb(Visible(movie, user)) == tmdb);
+        if (choice.Direction == "compare") return Ok(result);
+        return Ok(new { Saved = true });
+    });
 }

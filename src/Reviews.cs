@@ -50,6 +50,14 @@ public sealed class Reviews(string directory)
         if (body != null) data.Reviews.Add(new(movie, author, body, DateTimeOffset.UtcNow));
     });
 
+    public void Replace(Guid movie, Guid author, Review? expected, Draft body) => Change(data =>
+    {
+        var current = data.Reviews.SingleOrDefault(r => r.Movie == movie && r.Author == author);
+        if (current != expected) throw new SyncError("La valoración local ha cambiado. Vuelve a comparar.");
+        if (current != null) data.Reviews.Remove(current);
+        data.Reviews.Add(new(movie, author, body, DateTimeOffset.UtcNow));
+    });
+
     public void Link(Guid author, string handle) => Change(data =>
     {
         if (handle.Length == 0) data.Profiles.Remove(author);
