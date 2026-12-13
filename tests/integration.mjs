@@ -113,6 +113,63 @@ try {
     const download = page.waitForEvent('download');
     await panel.getByText('Descargar mis notas').click();
     assert.equal((await download).suggestedFilename(),'reelclub.csv');
+    await panel.getByText('Perfil público y CSV').click();
+    // Exercise the configured UI without opening Letterboxd or sending personal data.
+    const calls = [];
+    let linked = false;
+    await page.route('**/ReelClub/oauth*', r => r.fulfill({json:{Configured:true, Origin:new URL(url).origin, Account:linked ? 'leo_test' : null}}));
+    await page.route('**/ReelClub/oauth/start*', r => r.fulfill({json:{Url:'https://api.letterboxd.com/api/v0/auth/authorize?state=fixture'}}));
+    await page.route('**/ReelClub/' + movie.Id + '/sync*', r => {
+        const payload = r.request().postDataJSON();
+        calls.push(payload);
+        return r.fulfill({json:payload.Direction === 'compare' ? {
+            Local:8, Account:'leo_test', Version:'snapshot',
+            Letterboxd:{HalfStars:5, Text:payload.IncludeReview ? '<img src=x> test' : null}
+        } : {Saved:true}});
+    });
+    const expand = async () => {
+        await panel.getByText('Letterboxd',{exact:true}).click();
+    };
+    await expand();
+    await expand();
+    await panel.getByText('Conectar mi cuenta').click();
+    const authorize = panel.getByRole('link',{name:/Autorizar en Letterboxd/});
+    await authorize.waitFor();
+    assert.equal(new URL(await authorize.getAttribute('href')).hostname,'api.letterboxd.com');
+    linked = true;
+    await panel.getByText('Comprobar conexión').click();
+    const compare = panel.getByRole('button',{name:'Comparar notas'});
+    const optIn = panel.getByRole('checkbox',{name:/Incluir la reseña/});
+    await compare.waitFor();
+    assert.equal(await optIn.isChecked(),false);
+    await compare.click();
+    await panel.getByText('Enviar a Letterboxd').waitFor();
+    const connection = panel.locator('footer');
+    await connection.scrollIntoViewIfNeeded();
+    assert.ok(await connection.evaluate(n=>n.scrollWidth<=n.clientWidth));
+    await connection.screenshot({path:'dist/sync-mobile.png'});
+    page.once('dialog', d=>d.dismiss());
+    await panel.getByText('Enviar a Letterboxd').click();
+    await panel.getByText('Sin cambios.').waitFor();
+    assert.equal(calls.length,1);
+    page.once('dialog', d=>d.accept());
+    await panel.getByText('Enviar a Letterboxd').click();
+    await panel.getByText('Sincronización confirmada.').waitFor();
+    assert.deepEqual(calls.at(-1),{Direction:'push',IncludeReview:false,Version:'snapshot'});
+    await expand();
+    await optIn.check();
+    await compare.click();
+    await panel.getByText('Ver reseña de Letterboxd').click();
+    assert.equal(await panel.locator('img').count(),0);
+    page.once('dialog', d=>d.accept());
+    await panel.getByText('Traer a Jellyfin').click();
+    await panel.getByText('Sincronización confirmada.').waitFor();
+    assert.deepEqual(calls.at(-1),{Direction:'pull',IncludeReview:true,Version:'snapshot'});
+    await expand();
+    await compare.waitFor();
+    assert.equal(await optIn.isChecked(),false);
+    await page.unrouteAll();
+    console.log('PASS browser authorization link, compare, cancel, push, pull and one-time consent');
     await page.route('**/ReelClub/' + movie.Id + '*', route =>
         route.request().method() === 'GET' ? route.fulfill({status:503}) : route.continue());
     await panel.getByText('Actualizar', {exact:true}).click();

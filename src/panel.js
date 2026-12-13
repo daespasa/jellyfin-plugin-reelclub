@@ -157,8 +157,11 @@
                 const state = await get('oauth');
                 box.replaceChildren();
                 status.textContent = '';
-                if (state.Account) {
-                    box.append(node('p', 'Conectado como @' + state.Account),
+                preview.replaceChildren();
+                include.checked = false;
+                if (state.Account || state.Stored) {
+                    box.append(node('p', state.Account ? 'Conectado como @' + state.Account :
+                        'Conexión ilegible. Desconecta y vuelve a vincular la cuenta.'),
                         button('Desconectar', async () => {
                             await api.ajax({type:'DELETE', url:url('oauth')});
                             await load();
@@ -167,6 +170,8 @@
                 }
                 if (!state.Configured) {
                     box.append(node('p','Sincronización no disponible. Falta configurar una aplicación aprobada por Letterboxd.'));
+                } else if (state.Origin !== location.origin) {
+                    box.append(node('p','Para vincular tu cuenta, abre Jellyfin en ' + state.Origin + ' desde el mismo navegador.'));
                 } else if (!state.Account) {
                     box.append(button('Conectar mi cuenta', async () => {
                         const result = await call('oauth/start', {});

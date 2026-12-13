@@ -1,1 +1,1 @@
-{"private":true,"scripts":{"test":"bash tests/sandbox.sh"},"devDependencies":{"playwright":"1.65.2"}}
+{"private":true,"scripts":{"test":"dotnet run --project tests/Sync -c Release && bash tests/sandbox.sh"},"devDependencies":{"playwright":"1.65.2"}}

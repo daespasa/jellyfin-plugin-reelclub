@@ -18,5 +18,8 @@ docker cp "$work/plugins" "$container:/config/plugins"
 docker start "$container"
 docker exec "$container" sed -i 's|</body>|<script src="../ReelClub/panel.js"></script></body>|' /jellyfin/jellyfin-web/index.html
 port=$(docker port "$container" 8096/tcp | cut -d: -f2)
-curl -fs --retry 30 --retry-delay 2 --retry-all-errors "http://127.0.0.1:$port/System/Info/Public" >/dev/null
+for attempt in {1..60}; do
+    if curl -fs --max-time 3 "http://127.0.0.1:$port/System/Info/Public" | grep -q StartupWizardCompleted; then break; fi
+    sleep 1
+done
 node tests/integration.mjs "$port"

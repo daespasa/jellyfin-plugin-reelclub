@@ -5,18 +5,19 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace ReelClub;
 
 internal sealed class SyncError(string message) : Exception(message);
 
-internal sealed class OAuthOptions(string client, string secret, string callback)
+internal sealed class OAuthOptions(string client, string secret, string callback, byte[] key)
 {
     public string Client { get; } = client;
     public string Secret { get; } = secret;
     public string Callback { get; } = callback;
+
+    public byte[] Key { get; } = key;
 
     public static OAuthOptions? Load()
     {
@@ -27,7 +28,10 @@ internal sealed class OAuthOptions(string client, string secret, string callback
             !Uri.TryCreate(callback, UriKind.Absolute, out var uri) || uri.Scheme != "https" ||
             uri.UserInfo + uri.Query + uri.Fragment != "" ||
             !uri.AbsolutePath.EndsWith("/ReelClub/oauth/callback", StringComparison.Ordinal)) return null;
-        return new(client, secret, callback);
+        var key = new byte[32];
+        if (!Convert.TryFromBase64String(Environment.GetEnvironmentVariable("REELCLUB_STORAGE_KEY") ?? "", key, out var length)
+            || length != key.Length) return null;
+        return new(client, secret, callback, key);
     }
 }
 
@@ -44,20 +48,18 @@ public sealed class Letterboxd : IDisposable
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> locks = new();
     private readonly HttpClient http;
     private readonly string directory;
-    private readonly IDataProtectionProvider protection;
     private readonly OAuthOptions? app;
     private readonly TimeProvider clock;
     internal bool Enabled => app != null;
     private static string RandomCode() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     private SemaphoreSlim Gate(Guid user) => locks.GetOrAdd(user, _ => new(1, 1));
     private string PathFor(Guid user) => Path.Combine(directory, user.ToString("N") + ".bin");
-    private IDataProtector Protector(Guid user) => protection.CreateProtector("ReelClub.Letterboxd.v1", user.ToString("N"));
+    internal string? Origin => app == null ? null : new Uri(app.Callback).GetLeftPart(UriPartial.Authority);
 
-    internal Letterboxd(string directory, IDataProtectionProvider protection, OAuthOptions? app,
+    internal Letterboxd(string directory, OAuthOptions? app,
         HttpMessageHandler handler, TimeProvider clock)
     {
         this.directory = directory;
-        this.protection = protection;
         this.app = app;
         this.clock = clock;
         http = new(handler) { BaseAddress = new(Api), Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 2097152 };
@@ -69,19 +71,53 @@ public sealed class Letterboxd : IDisposable
 
     private Grant? Read(Guid user)
     {
-        if (!File.Exists(PathFor(user))) return null;
-        return JsonSerializer.Deserialize<Grant>(Protector(user).Unprotect(File.ReadAllBytes(PathFor(user))))
-            ?? throw new SyncError("Reconecta tu cuenta de Letterboxd.");
+        if (app == null || !File.Exists(PathFor(user))) return null;
+        var data = File.ReadAllBytes(PathFor(user));
+        if (data.Length <= 28) throw new CryptographicException();
+        var plain = new byte[data.Length - 28];
+        using var aes = new AesGcm(app.Key, 16);
+        try
+        {
+            aes.Decrypt(data.AsSpan(0, 12), data.AsSpan(28), data.AsSpan(12, 16), plain, user.ToByteArray());
+            return JsonSerializer.Deserialize<Grant>(plain) ?? throw new CryptographicException();
+        }
+        finally { CryptographicOperations.ZeroMemory(plain); }
     }
 
     internal string? Account(Guid user) => Read(user)?.Handle;
+
+    internal object Status(Guid user)
+    {
+        string? account = null;
+        bool unreadable = false;
+        try { account = Account(user); }
+        catch (Exception ex) when (ex is CryptographicException or JsonException) { unreadable = true; }
+        return new
+        {
+            Configured = Enabled,
+            Account = account,
+            Origin,
+            Unreadable = unreadable,
+            Stored = File.Exists(PathFor(user))
+        };
+    }
 
     private void Store(Guid user, Grant grant)
     {
         Directory.CreateDirectory(directory);
         var path = PathFor(user);
-        File.WriteAllBytes(path + ".tmp", Protector(user).Protect(JsonSerializer.SerializeToUtf8Bytes(grant)));
-        File.Move(path + ".tmp", path, true);
+        var plain = JsonSerializer.SerializeToUtf8Bytes(grant);
+        // File layout: fresh 96-bit nonce, 128-bit tag, ciphertext bound to the Jellyfin user.
+        var data = new byte[28 + plain.Length];
+        RandomNumberGenerator.Fill(data.AsSpan(0, 12));
+        using var aes = new AesGcm(app!.Key, 16);
+        try
+        {
+            aes.Encrypt(data.AsSpan(0, 12), plain, data.AsSpan(28), data.AsSpan(12, 16), user.ToByteArray());
+            File.WriteAllBytes(path + ".tmp", data);
+            File.Move(path + ".tmp", path, true);
+        }
+        finally { CryptographicOperations.ZeroMemory(plain); }
     }
 
     private void Invalidate(Guid user)
@@ -115,8 +151,11 @@ public sealed class Letterboxd : IDisposable
             tickets[state] = new(user, browser, clock.GetUtcNow().AddMinutes(5));
             return (QueryHelpers.AddQueryString(Api + "auth/authorize", new Dictionary<string, string?>
             {
-                ["client_id"] = app.Client, ["redirect_uri"] = app.Callback, ["response_type"] = "code",
-                ["scope"] = "content:modify oauth:refresh", ["state"] = state
+                ["client_id"] = app.Client,
+                ["redirect_uri"] = app.Callback,
+                ["response_type"] = "code",
+                ["scope"] = "content:modify oauth:refresh",
+                ["state"] = state
             }), browser);
         }
         finally { gate.Release(); }
@@ -145,7 +184,8 @@ public sealed class Letterboxd : IDisposable
     {
         var fields = new Dictionary<string, string>
         {
-            ["client_id"] = app!.Client, ["client_secret"] = app.Secret,
+            ["client_id"] = app!.Client,
+            ["client_secret"] = app.Secret,
             ["grant_type"] = previous == null ? "authorization_code" : "refresh_token"
         };
         if (previous == null)

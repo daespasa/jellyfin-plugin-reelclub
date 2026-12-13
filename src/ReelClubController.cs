@@ -91,7 +91,11 @@ public sealed class ReelClubController(ILibraryManager library, IUserManager use
     private const string Cookie = "__Host-ReelClub";
     private static CookieOptions Binding => new()
     {
-        Secure = true, HttpOnly = true, SameSite = SameSiteMode.Lax, Path = "/", MaxAge = TimeSpan.FromMinutes(5)
+        Secure = true,
+        HttpOnly = true,
+        SameSite = SameSiteMode.Lax,
+        Path = "/",
+        MaxAge = TimeSpan.FromMinutes(5)
     };
 
     private async Task<IActionResult> Safe(Func<Task<IActionResult>> action)
@@ -111,7 +115,7 @@ public sealed class ReelClubController(ILibraryManager library, IUserManager use
     {
         var user = Viewer;
         return Task.FromResult<IActionResult>(user == Guid.Empty ? Unauthorized() :
-            Ok(new { Configured = sync.Enabled, Account = sync.Account(user) }));
+            Ok(sync.Status(user)));
     });
 
     [HttpPost("oauth/start")]

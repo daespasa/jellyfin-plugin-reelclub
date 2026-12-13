@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.DataProtection;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Controller;
@@ -28,10 +27,10 @@ public sealed class Services : IPluginServiceRegistrator
         services.AddSingleton(sp =>
         {
             var dir = Path.Combine(sp.GetRequiredService<IApplicationPaths>().DataPath, "reelclub", "oauth");
-            var protection = DataProtectionProvider.Create(new DirectoryInfo(Path.Combine(dir, "keys")));
-            return new Letterboxd(dir, protection, OAuthOptions.Load(), new HttpClientHandler
+            return new Letterboxd(dir, OAuthOptions.Load(), new HttpClientHandler
             {
-                UseCookies = false, AllowAutoRedirect = false
+                UseCookies = false,
+                AllowAutoRedirect = false
             }, TimeProvider.System);
         });
     }
